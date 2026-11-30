@@ -1,181 +1,213 @@
 \documentclass[10pt,a4paper]{article}
 
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\renewcommand{\familydefault}{\sfdefault}
-\usepackage[top=0.58in,bottom=0.62in,left=0.62in,right=0.62in]{geometry}
-\usepackage{xcolor}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
-\usepackage[most]{tcolorbox}
+\usepackage{fontspec}
+\usepackage[sfdefault,lf]{FiraSans}
+\usepackage[scale=0.86,lf]{FiraMono}
+\newcommand{\HeadingFont}{\bfseries}
+\newcommand{\LightFont}{\mdseries}
+
+\usepackage[top=0.46in,bottom=0.50in,left=0.56in,right=0.56in]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{array}
 \usepackage{enumitem}
 \usepackage{fancyhdr}
+\usepackage{tikz}
 \usepackage{hyperref}
 
-% Palette: Executive Navy + AWS Amber + Cobalt Blue
-\definecolor{Navy}{HTML}{0F172A}
-\definecolor{AwsOrange}{HTML}{D97706}
-\definecolor{AwsGold}{HTML}{FF9900}
-\definecolor{BlueAccent}{HTML}{1D4ED8}
-\definecolor{SlateText}{HTML}{334155}
-\definecolor{MutedText}{HTML}{64748B}
-\definecolor{LightIce}{HTML}{F8FAFC}
-\definecolor{SoftBlue}{HTML}{EFF6FF}
-\definecolor{SoftAmber}{HTML}{FFFBEB}
-\definecolor{BorderGray}{HTML}{CBD5E1}
+% Executive Editorial Palette
+\definecolor{Ink}{HTML}{0F172A}
+\definecolor{BodySlate}{HTML}{334155}
+\definecolor{Muted}{HTML}{64748B}
+\definecolor{Cobalt}{HTML}{1D4ED8}
+\definecolor{AwsAmber}{HTML}{B45309}
+\definecolor{Hairline}{HTML}{CBD5E1}
+\definecolor{Tint}{HTML}{F8FAFC}
+\definecolor{TintWarm}{HTML}{FFFBEB}
+\definecolor{TintBlue}{HTML}{EFF6FF}
 
 \hypersetup{
   colorlinks=true,
-  urlcolor=BlueAccent,
-  linkcolor=Navy,
-  pdftitle={Fluency Mirror - Idea Brief (Techfest Campus to Cloud)}
+  urlcolor=Cobalt,
+  linkcolor=Ink,
+  pdftitle={Fluency Mirror - Idea Brief (Techfest IIT Bombay Campus to Cloud)}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0pt}
-\fancyfoot[L]{\footnotesize\color{MutedText} Fluency Mirror \textbar{} Techfest IIT Bombay 2026--27 \textbar{} Campus to Cloud Hackathon (AWS)}
-\fancyfoot[R]{\footnotesize\color{MutedText} Page \thepage}
+\fancyfoot[L]{\footnotesize\color{Muted} Fluency Mirror \quad|\quad Techfest IIT Bombay 2026--27 \quad|\quad Campus to Cloud Hackathon (AWS)}
+\fancyfoot[R]{\footnotesize\color{Muted} Page \thepage{} of 2}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{5pt}
+\setlength{\parskip}{3.2pt}
 
-\newcommand{\secHeading}[2]{%
-  \vspace{6pt}%
-  {\color{BlueAccent}\footnotesize\bfseries\uppercase{#1}}%
-  \vspace{1pt}\par%
-  {\color{Navy}\large\bfseries #2}%
-  \vspace{2pt}\hrule height 0.7pt \vspace{5pt}%
+\newcommand{\secTitle}[2]{%
+  \vspace{5pt}%
+  {\fontsize{7.5}{9}\selectfont\bfseries\color{Cobalt}#1}\\[1pt]%
+  {\fontsize{12}{14.5}\selectfont\HeadingFont\color{Ink}#2}\\[2.5pt]%
+  {\color{Hairline}\hrule height 0.6pt}\vspace{4pt}%
+}
+
+\newcommand{\framedShot}[2]{%
+  \begin{minipage}[t]{0.475\textwidth}
+    \setlength{\fboxsep}{0pt}%
+    \setlength{\fboxrule}{0.6pt}%
+    {\color{Hairline}\fbox{\includegraphics[width=\linewidth]{#1}}}\\[2.5pt]
+    {\fontsize{7.6}{9.8}\selectfont\color{Muted}#2}
+  \end{minipage}%
 }
 
 \begin{document}
 
-% --- TOP HERO HEADER ---
-\begin{tcolorbox}[
-  enhanced,
-  colback=Navy,
-  colframe=Navy,
-  arc=5pt,
-  boxrule=0pt,
-  left=14pt,right=14pt,top=11pt,bottom=11pt
-]
-  {\color{AwsGold}\scriptsize\bfseries TECHFEST IIT BOMBAY 2026--27 \textbullet{} CAMPUS TO CLOUD HACKATHON SPONSORED BY AWS}\\[3pt]
-  {\color{white}\LARGE\bfseries Fluency Mirror}\\[3pt]
-  {\color{BorderGray}\normalsize An AWS-native voice coach that helps Indian students drop filler words, stop freezing mid-sentence, and get to the point in under 5 seconds --- without changing their Indian accent.}
-  \vspace{7pt}
+% --- EDITORIAL MASTHEAD ---
+\noindent
+\begin{tikzpicture}
+  \fill[Ink] (0,0) rectangle (2.6cm, 2.2pt);
+  \fill[AwsAmber] (2.6cm,0) rectangle (4.0cm, 2.2pt);
+  \fill[Hairline] (4.0cm,0.7pt) rectangle (\textwidth, 1.3pt);
+\end{tikzpicture}
 
-  \begin{tcolorbox}[colback=Navy!85!black,colframe=white!20!Navy,arc=3pt,boxrule=0.4pt,left=8pt,right=8pt,top=5pt,bottom=5pt]
-    \footnotesize\color{white}%
-    \textbf{Live AWS App:} \href{https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com}{\color{AwsGold}https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com}
-    \quad\textbar\quad
-    \textbf{Cohort View:} \href{https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com/cohort}{\color{AwsGold}/cohort}\\[2pt]
-    \textbf{Code Repo:} \href{https://github.com/haapuchu/fm}{\color{white}github.com/haapuchu/fm}
-    \quad\textbar\quad
-    \textbf{Team:} Team Lotux (Yumnam Adit Singh)
-    \quad\textbar\quad
-    \textbf{AWS Alias:} \texttt{haapuchu}
-  \end{tcolorbox}
-\end{tcolorbox}
+\vspace{5pt}
+{\fontsize{8}{10}\selectfont\bfseries\color{AwsAmber}IDEA BRIEF \quad\textbullet\quad TECHFEST IIT BOMBAY 2026--27 \quad\textbullet\quad CAMPUS TO CLOUD HACKATHON SPONSORED BY AWS}
 
-% --- KPI STRIP ---
 \vspace{2pt}
-\begin{center}
-\begin{tabularx}{\textwidth}{@{}XXXX@{}}
-  \begin{tcolorbox}[colback=SoftBlue,colframe=BlueAccent!35,arc=4pt,boxrule=0.6pt,left=7pt,right=7pt,top=5pt,bottom=5pt]
-    {\color{BlueAccent}\Large\bfseries 8 Services}\\[1pt]
-    {\scriptsize\color{SlateText} 100\% AWS-Native, Free Tier Stack}
-  \end{tcolorbox} &
-  \begin{tcolorbox}[colback=SoftAmber,colframe=AwsOrange!40,arc=4pt,boxrule=0.6pt,left=7pt,right=7pt,top=5pt,bottom=5pt]
-    {\color{AwsOrange}\Large\bfseries $<$ 5s Goal}\\[1pt]
-    {\scriptsize\color{SlateText} Direct Answer Time-to-Point}
-  \end{tcolorbox} &
-  \begin{tcolorbox}[colback=LightIce,colframe=BorderGray,arc=4pt,boxrule=0.6pt,left=7pt,right=7pt,top=5pt,bottom=5pt]
-    {\color{Navy}\Large\bfseries 3.2x Gain}\\[1pt]
-    {\scriptsize\color{SlateText} Hostel Whisper Mic Mode}
-  \end{tcolorbox} &
-  \begin{tcolorbox}[colback=LightIce,colframe=BorderGray,arc=4pt,boxrule=0.6pt,left=7pt,right=7pt,top=5pt,bottom=5pt]
-    {\color{Navy}\Large\bfseries Zero Login}\\[1pt]
-    {\scriptsize\color{SlateText} Instant Cognito Guest Practice}
-  \end{tcolorbox}
+{\fontsize{22}{26}\selectfont\HeadingFont\color{Ink}Fluency Mirror}
+
+\vspace{1pt}
+{\fontsize{10.5}{14.5}\selectfont\LightFont\color{BodySlate}An AWS-native voice-first coach that helps Indian engineering graduates eliminate filler words, stop mid-sentence freezes, and answer directly in under 5 seconds --- without altering their Indian accent.}
+
+\vspace{7pt}
+% --- STRUCTURED METADATA BAR ---
+\begingroup
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{Hairline}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+  \hline
+  \rowcolor{Tint}
+  \footnotesize\textbf{\color{Ink}Live Prototype:} \href{https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com}{\texttt{wvbe72nzal.execute-api.ap-south-1.amazonaws.com}} &
+  \footnotesize\textbf{\color{Ink}Placement Cohort View:} \href{https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com/cohort}{\texttt{/cohort}} \\
+  \rowcolor{Tint}
+  \footnotesize\textbf{\color{Ink}Public Repository:} \href{https://github.com/haapuchu/fm}{\texttt{github.com/haapuchu/fm}} &
+  \footnotesize\textbf{\color{Ink}Team:} Team Lotux (Yumnam Adit Singh) \quad|\quad \textbf{\color{Ink}AWS Alias:} \texttt{haapuchu} \\
+  \hline
 \end{tabularx}
-\end{center}
+\endgroup
 
-\secHeading{01 \textbullet{} Bharat Impact (30\%)}{The Everyday Problem: Clean Code Fails on a Frozen Mic}
-
-{\color{SlateText}
-Across Tier-2 and Tier-3 Indian engineering colleges, millions of final-year students write clean code and strong written English. Yet in the first 60 seconds of a live campus placement interview or a remote standup call, two spoken habits cost them the job:
-\begin{enumerate}[leftmargin=14pt,itemsep=2pt,topsep=2pt]
-  \item \textbf{Slow Time-to-Point \& Long Freezes:} Nervous speakers take 15--30 seconds of warm-up talk before stating their main point, or stall silently for over 1.2 seconds when an interviewer asks a tough follow-up.
-  \item \textbf{Hinglish \& Filler Crutches:} Under stress, candidates fall back on habits like \textit{``matlab''}, \textit{``toh''}, \textit{``yaar''}, \textit{``basically''}, \textit{``actually''}, and \textit{``you know''}.
-\end{enumerate}
-
-\begin{tcolorbox}[colback=SoftBlue,colframe=BlueAccent!30,arc=4pt,boxrule=0.6pt,left=10pt,right=10pt,top=6pt,bottom=6pt]
-  \textbf{\color{Navy}Why Keyboards \& Accent Apps Cannot Fix This:}
-  Chatbots let you pause and press backspace, hiding real hesitation. Accent apps judge Western pronunciation instead of clarity. And standard voice tools expect loud speech in a quiet room --- impossible at night in a shared 3-bed college hostel.
-\end{tcolorbox}
-}
-
-\secHeading{02 \textbullet{} Who It Helps}{Built for Students in Tier-2/3 Campuses \& Placement Cells}
-
-{\color{SlateText}
-\begin{itemize}[leftmargin=14pt,itemsep=3pt,topsep=2pt]
-  \item \textbf{Final-Year Students (B.Tech / M.Tech / BCA / MCA):} Preparing for technical rounds, HR interviews, and project pitches in shared hostels or noisy homes across Indian cities (using \textbf{Hostel Whisper Mode}).
-  \item \textbf{Early-Career Remote Engineers:} Developers joining fast daily client standups who want concise 30-second status updates without losing their natural Indian cadence.
-  \item \textbf{College Training \& Placement (T\&P) Cells:} Placement officers tracking batch-wide speaking readiness and filler trends through our privacy-safe \textbf{Cohort Dashboard} (\texttt{/cohort}).
-\end{itemize}
-}
-
-\vspace{4pt}
-\begin{tcolorbox}[colback=LightIce,colframe=BorderGray,arc=4pt,boxrule=0.6pt,left=10pt,right=10pt,top=7pt,bottom=7pt]
-  \textbf{\color{Navy}Why Voice Must Come First:}
-  In Fluency Mirror, speaking cannot be replaced by typing. A 45-second spoken answer immediately reveals filler words, rambling preambles, and long silences that written practice completely conceals. Training with audio directly builds real-time interview composure.
-\end{tcolorbox}
-
-\newpage
-\secHeading{03 \textbullet{} AWS-First Core Loop (25\% Working Build \textbar{} 25\% Innovation)}{How Fluency Mirror Works --- Powered End-to-End by AWS}
-
-{\color{SlateText}
-Every step of the 60-second training loop runs on a purpose-built AWS service with zero third-party AI APIs:
-\vspace{3pt}
-
-\renewcommand{\arraystretch}{1.32}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.15cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}X@{}}
+\vspace{6pt}
+% --- EQUAL-HEIGHT KPI BAND ---
+\begingroup
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.15}
+\arrayrulecolor{Hairline}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}X | >{\raggedright\arraybackslash}X | >{\raggedright\arraybackslash}X | >{\raggedright\arraybackslash}X @{}}
   \toprule
-  \textbf{\color{Navy}Step} & \textbf{\color{Navy}What the Student Experiences} & \textbf{\color{AwsOrange}AWS Core Engine Running It} \\
-  \midrule
-  \textbf{1. Resume \& JD Sync} &
-  Upload a PDF resume or paste a job link. Practice questions match the exact role and project stack. &
-  \textbf{Amazon Textract} reads scanned PDFs; \textbf{Transcribe Custom Vocabulary} registers tech words (\texttt{Lambda}, \texttt{DynamoDB}) so Indian accents are heard right. \\
-  \textbf{2. 45s Blind Capture} &
-  Speak out loud while live text stays hidden so you cannot self-edit. Turn on \textbf{3.2x Hostel Whisper Mode} at night. &
-  \textbf{Amazon Cognito} grants temporary Guest STS tokens; audio streams directly to \textbf{Amazon Transcribe Streaming (\texttt{en-IN} + 5 Indian languages)}. \\
-  \textbf{3. Result Analysis} &
-  See your \textbf{Time-to-Point}, click any filler/freeze dot on an audio waveform, and view \textbf{3 Anchor Beats} + probes. &
-  \textbf{Amazon API Gateway} + \textbf{AWS Lambda (ARM64)} score pauses and call \textbf{Amazon Bedrock Nova} (with a deterministic Lambda fallback engine). \\
-  \textbf{4. Hear \& Attempt 2} &
-  Listen to a clean 30s Indian-English pacing version, re-speak immediately, and beat your Attempt 1 score. &
-  \textbf{Amazon Polly (\texttt{Kajal} Neural)} generates pacing audio; encrypted WAVs save to \textbf{Amazon S3}; cohort deltas save to \textbf{Amazon DynamoDB}. \\
+  {\fontsize{13}{15}\selectfont\HeadingFont\color{Cobalt}8 Services}\par\vspace{1pt}{\fontsize{8}{10}\selectfont\color{Muted}100\% AWS Free Tier stack} &
+  {\fontsize{13}{15}\selectfont\HeadingFont\color{AwsAmber}$<$ 5s Goal}\par\vspace{1pt}{\fontsize{8}{10}\selectfont\color{Muted}Direct Time-to-Point target} &
+  {\fontsize{13}{15}\selectfont\HeadingFont\color{Ink}3.2x Mic Gain}\par\vspace{1pt}{\fontsize{8}{10}\selectfont\color{Muted}Hostel Whisper Mode} &
+  {\fontsize{13}{15}\selectfont\HeadingFont\color{Ink}Zero Login}\par\vspace{1pt}{\fontsize{8}{10}\selectfont\color{Muted}Instant Cognito Guest loop} \\
   \bottomrule
 \end{tabularx}
-}
+\endgroup
 
-\secHeading{04 \textbullet{} Why Fluency Mirror Stands Out (20\% Storytelling \& Scale)}{Four Original Product Choices Built for Real Campus Conditions}
+% --- SECTION 1: PROBLEM & TARGET AUDIENCE ---
+\secTitle{01 \quad\textbullet\quad BHARAT IMPACT (30\%)}{The Everyday Problem: Strong Coders Fail on a Live Microphone}
 
-{\color{SlateText}
-\begin{enumerate}[leftmargin=14pt,itemsep=3pt,topsep=2pt]
-  \item \textbf{Blind Capture Fixes Real Recall:} Hiding the live transcript during the 45-second timer stops students from reading their own words like a teleprompter --- exposing exact pause points and habits under realistic pressure.
-  \item \textbf{Accent-Neutral, Not Accent-Shaming:} Built around Indian English (\texttt{en-IN}) plus Hinglish crutch detection (\textit{``matlab''}, \textit{``toh''}, \textit{``yaar''}) and 5 regional language options, rewarding structure and speed rather than mimicking foreign accents.
-  \item \textbf{Three Anchor Beats Instead of Rote Scripts:} Rather than handing students a paragraph to memorize, Result Analysis gives three short memory cues (\textit{Lead \textbullet{} Proof \textbullet{} Impact}) plus tailored AI interviewer follow-ups grounded in their resume.
-  \item \textbf{Built for Shared Hostels \& Zero-Budget Colleges:} Software \textbf{3.2x mic gain} supports quiet late-night speaking, Cognito Guest mode needs zero login, and the entire stack runs permanently inside the \textbf{AWS Free Tier}.
+\color{BodySlate}
+Across Tier-2 and Tier-3 engineering colleges in India, millions of final-year students write clean code and strong technical emails. Yet in the first 60 seconds of a campus placement interview or a client standup call, two spoken habits cost them offers:
+\begin{itemize}[leftmargin=14pt,itemsep=2pt,topsep=2pt]
+  \item \textbf{Slow Openings \& Mid-Sentence Freezes:} Nervous candidates spend 15--30 seconds warming up before answering, or stall silently for over 1.2 seconds when an interviewer asks a direct follow-up.
+  \item \textbf{Hinglish \& Filler Crutches:} Under live time pressure, speakers lean heavily on verbal fillers such as \textit{``matlab''}, \textit{``toh''}, \textit{``yaar''}, \textit{``basically''}, \textit{``actually''}, and \textit{``you know''}.
+\end{itemize}
+
+\vspace{2pt}
+\begingroup
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.14}
+\arrayrulecolor{Hairline}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.7cm} >{\raggedright\arraybackslash}X @{}}
+  \toprule
+  \textbf{\color{Ink}Who Fluency Mirror Serves} & \textbf{\color{Ink}Why Existing Text \& Accent Tools Fall Short} \\
+  \midrule
+  \textbf{Final-Year College Students:} B.Tech, M.Tech, BCA, and MCA candidates practicing in shared hostels. &
+  \textbf{Keyboards hide hesitation:} Typing gives unlimited time to backspace; live speaking immediately exposes stalls. \\[2pt]
+  \textbf{Early-Career Remote Devs:} Junior engineers joining fast US/UK daily standups who want concise 30s answers. &
+  \textbf{Accent apps miss clarity:} Mimicking foreign pronunciation does not fix rambling; quiet hostels also need low-volume mic support. \\[2pt]
+  \textbf{College Placement Cells (T\&P):} Coordinators tracking anonymized batch readiness across tracks via \texttt{/cohort}. &
+  \textbf{Rote scripts break live:} Memorized paragraphs fail immediately when interviewers interrupt with project-specific probes. \\
+  \bottomrule
+\end{tabularx}
+\endgroup
+
+\vspace{5pt}
+\noindent
+\framedShot{c:/Users/singh/techfest/docs/screenshots/landing-hero.png}{Live Landing Page on AWS --- framing the \textbf{$<$5s Time-to-Point} goal and Indian English vocal loop.}
+\hfill
+\framedShot{c:/Users/singh/techfest/docs/screenshots/blind-capture-setup.png}{Blind Capture \& Resume Sync (\texttt{/app}) --- hides live text while streaming \texttt{16 kHz} PCM audio.}
+
+% ================= PAGE 2 =================
+\newpage
+\secTitle{02 \quad\textbullet\quad AWS-FIRST CORE ARCHITECTURE (WORKING BUILD 25\%)}{The 60-Second Voice Loop --- Powered End-to-End by AWS}
+
+\color{BodySlate}
+Every stage of Fluency Mirror is orchestrated natively on AWS Free Tier services with zero third-party AI APIs:
+\vspace{3pt}
+
+\begingroup
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.32}
+\arrayrulecolor{Hairline}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{5.1cm} >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{\color{Ink}Loop Stage} & \textbf{\color{Ink}What the Student Does} & \textbf{\color{AwsAmber}AWS Core Engine Running It} \\
+  \midrule
+  \rowcolor{Tint}
+  \textbf{1. Resume \& JD Sync} &
+  Upload a PDF resume or paste a job link so prompts match your exact tech stack. &
+  \textbf{Amazon Textract} (\texttt{DetectDocumentText}) reads scanned PDFs; \textbf{Transcribe Custom Vocabulary} registers stack terms (\texttt{Lambda}, \texttt{DynamoDB}). \\
+  \textbf{2. 45s Blind Capture} &
+  Speak aloud while live text stays masked so you cannot read or self-edit. Enable \textbf{3.2x gain} at night. &
+  \textbf{Amazon Cognito} mints temporary Guest STS keys; browser streams \texttt{16 kHz} PCM straight to \textbf{Amazon Transcribe Streaming (\texttt{en-IN} + 5 languages)}. \\
+  \rowcolor{Tint}
+  \textbf{3. Result Analysis} &
+  See your \textbf{Time-to-Point}, click any filler or freeze dot on the waveform, and review \textbf{3 Anchor Beats}. &
+  \textbf{API Gateway} + \textbf{AWS Lambda (ARM64)} score pauses and call \textbf{Amazon Bedrock Nova} (backed by a deterministic Lambda Rules Engine). \\
+  \textbf{4. Hear \& Attempt 2} &
+  Listen to a clear 30s Indian-English version, answer follow-up probes, and re-speak to beat Attempt 1. &
+  \textbf{Amazon Polly (\texttt{Kajal} Neural)} speaks pacing audio; private WAVs save to \textbf{Amazon S3} (14-day expiry); deltas log to \textbf{DynamoDB}. \\
+  \bottomrule
+\end{tabularx}
+\endgroup
+
+\vspace{7pt}
+\noindent
+\framedShot{c:/Users/singh/techfest/docs/screenshots/result-analysis.png}{Result Analysis (Top) --- \textbf{19.5s Time-to-Point}, interactive filler waveform, and \textbf{9.2/min} Crutch Map.}
+\hfill
+\framedShot{c:/Users/singh/techfest/docs/screenshots/anchors-and-probes.png}{Result Analysis (Bottom) --- 3 \textbf{Lead \textbullet{} Proof \textbullet{} Impact} Anchor Beats, \textbf{Polly} pacing audio, and \textbf{Attempt 2} loop.}
+
+\secTitle{03 \quad\textbullet\quad INNOVATION \& MEASURABLE REACH (25\% INNOVATION \textbar{} 20\% STORYTELLING)}{Four Original Design Decisions Built for Real Indian Campuses}
+
+\begin{enumerate}[leftmargin=14pt,itemsep=2.5pt,topsep=2pt]
+  \item \textbf{Blind Capture Fixes Real Spoken Recall:} Masking the live transcript during the 45-second timer prevents teleprompter-style reading and surfaces genuine hesitation patterns that keyboard prep conceals.
+  \item \textbf{Accent-Neutral Speech Clarity:} Calibrated specifically around Indian English (\texttt{en-IN}) plus Hinglish crutch detection (\textit{``matlab''}, \textit{``toh''}, \textit{``yaar''}) and 5 Indian code-switch languages --- scoring conciseness, not Western accent imitation.
+  \item \textbf{Anchor Beats Over Memorized Scripts:} Instead of encouraging robotic recitation, coaching outputs 3 high-level memory cues (\textit{Lead \textbullet{} Proof \textbullet{} Impact}) alongside custom follow-up probes drawn directly from the student's resume and job target.
+  \item \textbf{Built for Shared Hostels \& Zero-Budget Colleges:} Software \textbf{3.2x gain} allows soft late-night practice beside roommates, Cognito Guest tokens eliminate sign-up friction, and the serverless Free Tier lets college placement cells track batch improvement (\texttt{Attempt 1 $\rightarrow$ 2} delta) at near-zero infrastructure cost.
 \end{enumerate}
 
 \vspace{4pt}
-\begin{tcolorbox}[colback=SoftAmber,colframe=AwsOrange!45,arc=4pt,boxrule=0.7pt,left=10pt,right=10pt,top=7pt,bottom=7pt]
-  \textbf{\color{Navy}Measurable Campus Impact:}
-  Within a single 2-minute session (\textit{Attempt 1 $\rightarrow$ Attempt 2}), students cut opening preambles from \textbf{15--30s down toward $<$5s}, drop filler rate per minute, and export verified cohort readiness directly to college T\&P teams --- with encrypted audio auto-expiring from S3 after 14 days for privacy.
-\end{tcolorbox}
-}
+\begingroup
+\setlength{\tabcolsep}{10pt}
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{AwsAmber}
+\begin{tabularx}{\textwidth}{@{}X@{}}
+  \hline
+  \rowcolor{TintWarm}
+  \footnotesize\textbf{\color{Ink}Expected Impact Within One 2-Minute Loop:} Cut 15--30s opening preambles down toward \textbf{$<$ 5 seconds}, lower fillers per minute from Attempt 1 to Attempt 2, and surface batch-wide readiness in \textbf{Amazon DynamoDB} without storing long-term personal voice recordings (S3 auto-expiry after 14 days). \\
+  \hline
+\end{tabularx}
+\endgroup
 
 \end{document}

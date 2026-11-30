@@ -1,216 +1,256 @@
 \documentclass[10pt,a4paper]{article}
 
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\renewcommand{\familydefault}{\sfdefault}
-\usepackage[top=0.56in,bottom=0.60in,left=0.60in,right=0.60in]{geometry}
-\usepackage{xcolor}
+\usepackage{fontspec}
+\usepackage[sfdefault,lf]{FiraSans}
+\usepackage[scale=0.86,lf]{FiraMono}
+\newcommand{\HeadingFont}{\bfseries}
+\newcommand{\LightFont}{\mdseries}
+
+\usepackage[top=0.52in,bottom=0.56in,left=0.58in,right=0.58in]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
-\usepackage[most]{tcolorbox}
+\usetikzlibrary{arrows.meta,positioning}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{array}
 \usepackage{enumitem}
 \usepackage{fancyhdr}
 \usepackage{hyperref}
 
-\definecolor{Navy}{HTML}{0F172A}
-\definecolor{AwsOrange}{HTML}{D97706}
-\definecolor{AwsGold}{HTML}{FF9900}
-\definecolor{BlueAccent}{HTML}{1D4ED8}
-\definecolor{TealOk}{HTML}{0F766E}
-\definecolor{SlateText}{HTML}{334155}
-\definecolor{MutedText}{HTML}{64748B}
-\definecolor{LightIce}{HTML}{F8FAFC}
-\definecolor{SoftBlue}{HTML}{EFF6FF}
-\definecolor{SoftAmber}{HTML}{FFFBEB}
-\definecolor{BorderGray}{HTML}{CBD5E1}
+\definecolor{Ink}{HTML}{0F172A}
+\definecolor{BodySlate}{HTML}{334155}
+\definecolor{Muted}{HTML}{64748B}
+\definecolor{Cobalt}{HTML}{1D4ED8}
+\definecolor{AwsAmber}{HTML}{B45309}
+\definecolor{Teal}{HTML}{0F766E}
+\definecolor{Hairline}{HTML}{CBD5E1}
+\definecolor{Tint}{HTML}{F8FAFC}
+\definecolor{TintBlue}{HTML}{EFF6FF}
+\definecolor{TintAmber}{HTML}{FFFBEB}
+\definecolor{TintTeal}{HTML}{F0FDFA}
 
 \hypersetup{
   colorlinks=true,
-  urlcolor=BlueAccent,
-  linkcolor=Navy,
-  pdftitle={Fluency Mirror - AWS Build Summary (Techfest Campus to Cloud)}
+  urlcolor=Cobalt,
+  linkcolor=Ink,
+  pdftitle={Fluency Mirror - AWS Build Summary (Techfest IIT Bombay Campus to Cloud)}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0pt}
-\fancyfoot[L]{\footnotesize\color{MutedText} AWS Build Summary \textbar{} Stack: \texttt{FluencyMirrorAwsStack} (\texttt{ap-south-1}) \textbar{} Team Lotux}
-\fancyfoot[R]{\footnotesize\color{MutedText} Page \thepage}
+\fancyfoot[L]{\footnotesize\color{Muted} Fluency Mirror \quad|\quad CloudFormation Stack: \texttt{FluencyMirrorAwsStack} (\texttt{ap-south-1}) \quad|\quad Team Lotux}
+\fancyfoot[R]{\footnotesize\color{Muted} Page \thepage{} of 2}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{5pt}
+\setlength{\parskip}{4.5pt}
 
-\newcommand{\secHeading}[2]{%
-  \vspace{6pt}%
-  {\color{BlueAccent}\footnotesize\bfseries\uppercase{#1}}%
-  \vspace{1pt}\par%
-  {\color{Navy}\large\bfseries #2}%
-  \vspace{2pt}\hrule height 0.7pt \vspace{5pt}%
+\newcommand{\secTitle}[2]{%
+  \vspace{7pt}%
+  {\fontsize{7.5}{9}\selectfont\bfseries\color{Cobalt}#1}\\[1.5pt]%
+  {\fontsize{12.5}{15}\selectfont\HeadingFont\color{Ink}#2}\\[3pt]%
+  {\color{Hairline}\hrule height 0.6pt}\vspace{5pt}%
 }
 
 \begin{document}
 
-% --- HEADER BANNER ---
-\begin{tcolorbox}[
-  enhanced,
-  colback=Navy,
-  colframe=Navy,
-  arc=5pt,
-  boxrule=0pt,
-  left=14pt,right=14pt,top=11pt,bottom=11pt
-]
-  {\color{AwsGold}\scriptsize\bfseries AWS BUILD SUMMARY \textbullet{} 100\% SERVERLESS ON AWS FREE TIER}\\[3pt]
-  {\color{white}\LARGE\bfseries Fluency Mirror --- Cloud Architecture \& Engineering}\\[3pt]
-  {\color{BorderGray}\normalsize Every component --- from browser mic streaming and OCR resume parsing to voice synthesis and cohort storage --- runs natively on AWS via AWS CDK v2 (\texttt{FluencyMirrorAwsStack}), with zero third-party APIs.}
-  \vspace{7pt}
+% --- EDITORIAL MASTHEAD ---
+\noindent
+\begin{tikzpicture}
+  \fill[Ink] (0,0) rectangle (2.6cm, 2.2pt);
+  \fill[AwsAmber] (2.6cm,0) rectangle (4.0cm, 2.2pt);
+  \fill[Hairline] (4.0cm,0.7pt) rectangle (\textwidth, 1.3pt);
+\end{tikzpicture}
 
-  \begin{tcolorbox}[colback=Navy!85!black,colframe=white!20!Navy,arc=3pt,boxrule=0.4pt,left=8pt,right=8pt,top=5pt,bottom=5pt]
-    \footnotesize\color{white}%
-    \textbf{Live App:} \href{https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com}{\color{AwsGold}https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com}
-    \quad\textbar\quad
-    \textbf{IaC:} AWS CDK v2 (\texttt{ap-south-1})\\[2pt]
-    \textbf{Repo:} \href{https://github.com/haapuchu/fm}{\color{white}github.com/haapuchu/fm}
-    \quad\textbar\quad
-    \textbf{Builder Center Alias:} \texttt{haapuchu}
-  \end{tcolorbox}
-\end{tcolorbox}
+\vspace{5pt}
+{\fontsize{8}{10}\selectfont\bfseries\color{AwsAmber}AWS BUILD SUMMARY \quad\textbullet\quad 100\% SERVERLESS INFRASTRUCTURE ON AWS FREE TIER}
 
-% --- SECTION 1: ARCHITECTURE DIAGRAM ---
-\secHeading{01 \textbullet{} System Design}{End-to-End AWS Architecture (Zero Third-Party Services)}
+\vspace{2pt}
+{\fontsize{22}{26}\selectfont\HeadingFont\color{Ink}Cloud Architecture \& Engineering}
+
+\vspace{1pt}
+{\fontsize{10.5}{14.5}\selectfont\LightFont\color{BodySlate}Built cleanly via AWS CDK v2 (\texttt{FluencyMirrorAwsStack}) with zero third-party AI APIs --- connecting direct browser PCM voice streaming, multi-region speech services, serverless compute, and DynamoDB cohort analytics.}
+
+\vspace{7pt}
+\begingroup
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{Hairline}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+  \hline
+  \rowcolor{Tint}
+  \footnotesize\textbf{\color{Ink}Live Prototype:} \href{https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com}{\texttt{wvbe72nzal.execute-api.ap-south-1.amazonaws.com}} &
+  \footnotesize\textbf{\color{Ink}Infrastructure as Code:} AWS CDK v2 (\texttt{infra/lib/fluency-mirror-stack.ts}) \\
+  \rowcolor{Tint}
+  \footnotesize\textbf{\color{Ink}Public Repository:} \href{https://github.com/haapuchu/fm}{\texttt{github.com/haapuchu/fm}} &
+  \footnotesize\textbf{\color{Ink}Regions:} \texttt{ap-south-1}, \texttt{ap-southeast-1} \quad|\quad \textbf{\color{Ink}Alias:} \texttt{haapuchu} \\
+  \hline
+\end{tabularx}
+\endgroup
+
+% --- SECTION 1: SPACIOUS TIKZ ARCHITECTURE DIAGRAM ---
+\secTitle{01 \quad\textbullet\quad SYSTEM DESIGN}{End-to-End AWS Architecture (Zero Third-Party Dependencies)}
 
 \begin{center}
 \begin{tikzpicture}[
-  node distance=5.5mm and 5.5mm,
-  box/.style={
-    rectangle, rounded corners=4pt, draw=#1!75!black, fill=#1!8,
-    line width=0.7pt, align=center, font=\scriptsize, inner sep=4.5pt, text=Navy
+  box/.style 2 args={
+    rectangle, rounded corners=3.5pt, draw=#1!65!black, fill=#2,
+    line width=0.65pt, align=center, font=\fontsize{7.3}{9.2}\selectfont, inner sep=5pt, text=Ink
   },
-  arr/.style={-{Stealth[length=4.5pt]}, line width=0.75pt, color=SlateText},
-  darr/.style={-{Stealth[length=4.5pt]}, dashed, line width=0.75pt, color=BlueAccent}
+  lbl/.style={font=\fontsize{6.6}{8}\selectfont\color{BodySlate}, fill=white, inner sep=1.5pt},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, color=BodySlate},
+  darr/.style={-{Stealth[length=4.5pt]}, dashed, line width=0.75pt, color=Cobalt}
 ]
-  % Left: Client
-  \node[box=BlueAccent, text width=2.95cm] (client) {
+  % Grid coordinates explicitly spaced so nothing collides or overlaps
+  \node[box={Cobalt}{TintBlue}, text width=3.15cm] (client) at (0, 0) {
     \textbf{Student Browser}\\
     React SPA + \texttt{AudioWorklet}\\
     16 kHz PCM + 3.2x Gain\\
-    \textgreater{}1.2s Freeze Detector
+    $>$1.2s Freeze Detector
   };
 
-  % Top-middle: Cognito -> Transcribe
-  \node[box=AwsOrange, text width=3.1cm, right=7.5mm of client, yshift=11mm] (cognito) {
+  % Middle Column Top (y = +1.15) and Bottom (y = -1.15)
+  \node[box={AwsAmber}{TintAmber}, text width=3.15cm] (cognito) at (4.5, 1.15) {
     \textbf{Amazon Cognito}\\
     User + Identity Pool\\
     Guest STS Token Minting
   };
-  \node[box=AwsOrange, text width=3.55cm, right=6.5mm of cognito] (transcribe) {
-    \textbf{Amazon Transcribe Streaming}\\
-    \texttt{ap-southeast-1} WebSocket\\
-    \texttt{en-IN} + Custom Tech Vocab
-  };
-
-  % Bottom-middle: API GW -> Lambda
-  \node[box=BlueAccent, text width=3.1cm, right=7.5mm of client, yshift=-11mm] (apigw) {
+  \node[box={Cobalt}{TintBlue}, text width=3.15cm] (apigw) at (4.5, -1.15) {
     \textbf{API Gateway (HttpApi)}\\
     \texttt{ap-south-1} HTTPS\\
     Static S3 Proxy + \texttt{/api/*}
   };
-  \node[box=AwsOrange, text width=3.55cm, right=6.5mm of apigw] (lambda) {
+
+  % Third Column Top & Bottom
+  \node[box={AwsAmber}{TintAmber}, text width=3.65cm] (transcribe) at (9.1, 1.15) {
+    \textbf{Amazon Transcribe Streaming}\\
+    \texttt{ap-southeast-1} WebSocket\\
+    \texttt{en-IN} + Custom Tech Vocab
+  };
+  \node[box={AwsAmber}{TintAmber}, text width=3.65cm] (lambda) at (9.1, -1.15) {
     \textbf{AWS Lambda (ARM64)}\\
     Node.js 22 \textbullet{} 512 MB \textbullet{} 29s\\
-    API + Coaching Fallback
+    API + Rules Engine Fallback
   };
 
-  % Right stack: Downstream AWS Services
-  \node[box=TealOk, text width=3.45cm, right=7.5mm of transcribe] (s3web) {
+  % Fourth Column: Storage, AI, DB
+  \node[box={Teal}{TintTeal}, text width=3.55cm] (s3web) at (13.9, 1.45) {
     \textbf{Amazon S3 (Web \& Media)}\\
     Vite Assets + Encrypted WAVs\\
-    14-Day Auto-Expiry Rule
+    14-Day Lifecycle Expiry
   };
-  \node[box=TealOk, text width=3.45cm, below=3.5mm of s3web] (ai) {
-    \textbf{Bedrock Nova + Polly + Textract}\\
-    Nova Coaching \textbullet{} \texttt{Kajal} Neural TTS\\
+  \node[box={Teal}{TintTeal}, text width=3.55cm] (ai) at (13.9, 0) {
+    \textbf{Bedrock Nova \textbullet{} Polly \textbullet{} Textract}\\
+    Nova Coaching \textbullet{} \texttt{Kajal} Neural\\
     Scanned Resume PDF OCR
   };
-  \node[box=TealOk, text width=3.45cm, below=3.5mm of ai] (ddb) {
+  \node[box={Teal}{TintTeal}, text width=3.55cm] (ddb) at (13.9, -1.45) {
     \textbf{Amazon DynamoDB}\\
-    Single-Table (5 RCU / 5 WCU)\\
+    Single Table (\texttt{5 RCU / 5 WCU})\\
     Sessions + \texttt{COHORT\#<code>}
   };
 
-  % Arrows
-  \draw[darr] (client.east) -- ++(0.32,0) |- node[pos=0.75,above,font=\tiny\color{BlueAccent}]{Guest Auth} (cognito.west);
-  \draw[arr] (cognito.east) -- node[above,font=\tiny\color{SlateText}]{STS Keys} (transcribe.west);
-  \draw[darr] (client.north) -- ++(0,1.45) -| node[pos=0.25,above,font=\tiny\color{BlueAccent}]{Direct 16 kHz Audio Stream (WebSocket)} (transcribe.north);
-  \draw[arr] (client.east) -- ++(0.32,0) |- node[pos=0.75,below,font=\tiny\color{SlateText}]{HTTPS} (apigw.west);
+  % Cleanly separated arrows with white-backed labels
+  % 1. Direct WebSocket high above Cognito (+2.45)
+  \draw[darr] (client.north) -- ++(0, 1.65) -| node[lbl, pos=0.25]{Direct 16 kHz PCM Stream (WebSocket --- zero Lambda proxy)} (transcribe.north);
+  % 2. Client -> Cognito -> Transcribe
+  \draw[darr] (client.east) -- ++(0.35, 0) |- node[lbl, pos=0.72]{Auth} (cognito.west);
+  \draw[arr] (cognito.east) -- node[lbl]{STS} (transcribe.west);
+  % 3. Client -> API GW -> Lambda
+  \draw[arr] (client.east) -- ++(0.35, 0) |- node[lbl, pos=0.72]{HTTPS} (apigw.west);
   \draw[arr] (apigw.east) -- (lambda.west);
-  \draw[darr] (apigw.north) -- ++(0,0.24) -| node[pos=0.26,above,font=\tiny\color{BlueAccent}]{\texttt{/assets/*} S3 Proxy} (s3web.west);
-  \draw[arr] (lambda.east) -- ++(0.32,0) |- (s3web.west);
-  \draw[arr] (lambda.east) -- (ai.west);
-  \draw[arr] (lambda.east) -- ++(0.32,0) |- (ddb.west);
+  % 4. API GW static proxy cleanly routed along middle gap centered cleanly
+  \draw[darr] (apigw.north) -- ++(0, 0.35) -- node[lbl, midway]{\texttt{/assets/*} Direct S3 Proxy} ++(6.95, 0) |- (s3web.west);
+  % 5. Lambda -> S3, AI, DynamoDB
+  \draw[arr] (lambda.east) -- ++(0.35, 0) |- (s3web.south west);
+  \draw[arr] (lambda.east) -- ++(0.35, 0) |- (ai.west);
+  \draw[arr] (lambda.east) -- ++(0.35, 0) |- (ddb.west);
 \end{tikzpicture}
 \end{center}
 
-% --- SECTION 2: SERVICES TABLE ---
-\secHeading{02 \textbullet{} AWS Services Used \& Why (Working Build 25\%)}{Purpose-Built Free Tier Choices in \texttt{infra/lib/fluency-mirror-stack.ts}}
+% --- SECTION 2: SERVICES MATRIX ---
+\secTitle{02 \quad\textbullet\quad AWS SERVICES USED \& FREE TIER FIT (WORKING BUILD 25\%)}{Purpose-Built Cloud Services in \texttt{infra/lib/fluency-mirror-stack.ts}}
 
-{\color{SlateText}
-\renewcommand{\arraystretch}{1.20}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.55cm}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}X@{}}
+\color{BodySlate}
+\begingroup
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.24}
+\arrayrulecolor{Hairline}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}X@{}}
   \toprule
-  \textbf{\color{Navy}AWS Service} & \textbf{\color{Navy}Region} & \textbf{\color{Navy}Role \& Why It Fits the AWS Free Tier} \\
+  \textbf{\color{Ink}AWS Service} & \textbf{\color{Ink}Region} & \textbf{\color{Ink}Role \& Free-Tier Architecture Alignment} \\
   \midrule
-  \textbf{API Gateway (\texttt{HttpApi})} & \texttt{ap-south-1} & Single HTTPS domain for the React app, \texttt{/api/*} backend, and direct S3 static routing (1M free requests/month). \\
-  \textbf{AWS Lambda (ARM64)} & \texttt{ap-south-1} & Node.js 22 function (\texttt{512 MB}) running SSR fallback, coaching engine, and SSRF-safe JD fetcher (1M free reqs/month). \\
-  \textbf{Amazon Cognito} & \texttt{ap-south-1} & User + Identity Pool issues scoped temporary STS credentials so browsers stream audio directly to AWS with zero exposed keys. \\
-  \textbf{Transcribe Streaming + Custom Vocab} & \texttt{ap-southeast-1} & Real-time \texttt{16 kHz} PCM word timestamps (\texttt{en-IN} + 5 Indian languages) with pre-synced tech terms from uploaded resumes. \\
-  \textbf{Amazon Bedrock Nova} & \texttt{ap-south-1} & Structured coaching via Converse API (\texttt{Nova 2 Lite}, \texttt{Lite}, \texttt{Micro}) paired with a zero-downtime Lambda Rules Engine fallback. \\
-  \textbf{Amazon Polly (\texttt{Kajal})} & \texttt{ap-south-1} & Indian-English Neural TTS (\texttt{Hear} buttons) for 30s pacing scripts and interview follow-up probes. \\
-  \textbf{Amazon Textract} & \texttt{ap-south-1} & OCR fallback (\texttt{DetectDocumentText}) for image-only scanned student resume PDFs. \\
-  \textbf{Amazon DynamoDB} & \texttt{ap-south-1} & Single-table schema (\texttt{USER\#}, \texttt{COHORT\#}) provisioned at \texttt{5 RCU / 5 WCU} --- inside Always Free \texttt{25 RCU/WCU}. \\
-  \textbf{Amazon S3 (2 Buckets)} & \texttt{ap-south-1} & \texttt{WebBucket} stores static Vite build + runtime \texttt{/aws-config.json}; \texttt{MediaBucket} stores private WAVs with 14-day auto-expiry. \\
+  \rowcolor{Tint}
+  \textbf{API Gateway (\texttt{HttpApi})} & \texttt{ap-south-1} & Single HTTPS entrypoint routing SPA fallback, \texttt{/api/*} backend, and direct S3 static proxy (1M free calls/mo). \\
+  \textbf{AWS Lambda (ARM64)} & \texttt{ap-south-1} & Node.js 22 (\texttt{512 MB}, \texttt{29s}) handling PDF parsing, Bedrock/Rules coaching, Polly TTS, and SSRF-safe JD fetch. \\
+  \rowcolor{Tint}
+  \textbf{Amazon Cognito} & \texttt{ap-south-1} & User Pool + Identity Pool minting short-lived Guest STS tokens scoped strictly to WebSocket transcription. \\
+  \textbf{Transcribe Streaming + Vocab} & \texttt{ap-southeast-1} & Live \texttt{16 kHz} PCM word timestamps (\texttt{en-IN} + 5 Indian languages) paired with resume-synced Custom Vocabulary. \\
+  \rowcolor{Tint}
+  \textbf{Amazon Bedrock (Nova)} & \texttt{ap-south-1} & Converse API (\texttt{Nova 2 Lite}, \texttt{Lite}, \texttt{Micro}) for Anchor Beats, 30s scripts, and follow-up probes. \\
+  \rowcolor{Tint}
+  \textbf{Amazon Polly (\texttt{Kajal})} & \texttt{ap-south-1} & Indian-English Neural TTS (\texttt{Hear} buttons) synthesizing 30s re-speak pacing models on demand. \\
+  \rowcolor{Tint}
+  \textbf{Amazon Textract} & \texttt{ap-south-1} & \texttt{DetectDocumentText} OCR fallback whenever an uploaded student resume PDF is image-based. \\
+  \rowcolor{Tint}
+  \textbf{Amazon DynamoDB} & \texttt{ap-south-1} & Single-table schema (\texttt{USER\#}, \texttt{COHORT\#}) provisioned at \texttt{5 RCU / 5 WCU} inside Always Free \texttt{25 RCU/WCU}. \\
+  \textbf{Amazon S3 (Web \& Media)} & \texttt{ap-south-1} & Static Vite assets + runtime \texttt{/aws-config.json} in \texttt{WebBucket}; encrypted WAVs in \texttt{MediaBucket} expiring after 14 days. \\
   \bottomrule
 \end{tabularx}
+\endgroup
+
 \vspace{3pt}
-{\footnotesize\color{MutedText}\textit{Note: Stack also defines an optional Amazon CloudFront + OAC distribution; deployed cleanly with \texttt{-c skipCloudFront=true} while new-account verification completes, using API Gateway direct S3 integration to maintain full HTTPS availability.}}
-}
+{\fontsize{8}{10.5}\selectfont\color{Muted}\textit{Note: The CDK stack also defines an optional Amazon CloudFront + OAC distribution; deployed cleanly using \texttt{-c skipCloudFront=true} via API Gateway direct S3 proxy while new-account verification completes.}}
 
+% ================= PAGE 2 =================
 \newpage
-% --- SECTION 3: KEY ENGINEERING DECISIONS ---
-\secHeading{03 \textbullet{} How We Built It \& Hard Engineering Problems Solved}{Practical Cloud Decisions That Made the Prototype Reliable}
+\secTitle{03 \quad\textbullet\quad ENGINEERING DECISIONS}{Four Practical Problems Solved During Development}
 
-{\color{SlateText}
-\begin{enumerate}[leftmargin=14pt,itemsep=3pt,topsep=2pt]
-  \item \textbf{Smart Multi-Region Routing for Real-Time Indian Speech:}
-  Amazon Transcribe Streaming WebSockets are not offered in Mumbai (\texttt{ap-south-1}). In \texttt{server/lib/awsClients.js}, we kept compute, Cognito, DynamoDB, Polly, Bedrock, S3, and Textract in \texttt{ap-south-1} for lowest latency in India, and routed only Transcribe Streaming and Custom Vocabulary to nearby Singapore (\texttt{ap-southeast-1}).
+\color{BodySlate}
+\begin{enumerate}[leftmargin=14pt,itemsep=4pt,topsep=2pt]
+  \item \textbf{Multi-Region Routing for Real-Time Speech Latency:}
+  Because \textbf{Amazon Transcribe Streaming} WebSockets are not supported in Mumbai (\texttt{ap-south-1}), \texttt{server/lib/awsClients.js} isolates compute, Cognito, DynamoDB, Polly, Bedrock, S3, and Textract inside \texttt{ap-south-1} while routing live WebSocket streams and Custom Vocabulary exclusively to nearby Singapore (\texttt{ap-southeast-1}).
 
-  \item \textbf{Direct Browser-to-AWS Audio Streaming Without Audio Through Lambda:}
-  Proxying live mic streams through Lambda would hit payload and timeout limits. Instead, \texttt{AudioWorklet} (\texttt{pcm-worklet.js}) resamples audio to \texttt{16 kHz} PCM and streams directly to Transcribe using short-lived Cognito STS tokens --- while measuring acoustic pauses ($>$1.2s freezes) in-browser at zero backend compute cost.
+  \item \textbf{Direct Browser-to-AWS Audio Without Lambda Bottlenecks:}
+  Routing raw audio through Lambda creates payload and timeout constraints. Instead, a custom \texttt{AudioWorklet} (\texttt{public/pcm-worklet.js}) resamples mic input to \texttt{16 kHz} PCM (applying \texttt{3.2x} gain in Hostel Whisper Mode), tracks acoustic silence freezes ($>$1.2s) locally, and streams straight to Transcribe using temporary Cognito STS keys.
 
-  \item \textbf{Stopping Static-Asset \texttt{503} Bursts \& ESM Bundling Errors:}
-  \begin{itemize}[leftmargin=12pt,itemsep=1pt,topsep=1pt]
-    \item Replaced dynamic \texttt{require()} calls inside \texttt{pdf-parse} with static \texttt{pdfjs} bundling (\texttt{pdfExtractor.js}) so the ARM64 Lambda ESM bundle works standalone.
-    \item Mapped \texttt{/assets/*}, \texttt{/aws-config.json}, and \texttt{/pcm-worklet.js} via API Gateway \texttt{HttpUrlIntegration} straight to S3 so multi-file page loads never consume Lambda concurrency.
+  \item \textbf{Eliminating Static Asset \texttt{503} Bursts \& Lambda ESM Bundling Failures:}
+  \begin{itemize}[leftmargin=12pt,itemsep=1.5pt,topsep=1.5pt]
+    \item Replaced \texttt{pdf-parse}'s dynamic \texttt{require()} paths with static \texttt{pdfjs} bundling (\texttt{server/lib/pdfExtractor.js}) so the ARM64 Lambda ESM artifact runs reliably standalone.
+    \item Added API Gateway \texttt{HttpUrlIntegration} routes for \texttt{/assets/*}, \texttt{/aws-config.json}, and \texttt{/pcm-worklet.js} straight to \texttt{WebBucket} so multi-file SPA loads never consume Lambda concurrency.
   \end{itemize}
 
-  \item \textbf{Built-In Bedrock Verification Resilience:}
-  Brand-new AWS Free Plan accounts can see temporary \texttt{ValidationException} locks on Amazon Bedrock until account verification completes. We designed \texttt{/api/analyze} and \texttt{/api/resume-context} to cascade cleanly from Bedrock Nova to an evidence-grounded \textbf{AWS Lambda Rules Engine} using the same JSON contract --- keeping the live demo 100\% functional today and upgrading to Nova automatically once verification clears.
+  \item \textbf{Zero-Downtime Bedrock Account Verification Resilience:}
+  New AWS Free Plan accounts can encounter temporary \texttt{ValidationException} holds on Bedrock models. Both \texttt{/api/analyze} and \texttt{/api/resume-context} automatically cascade from Amazon Bedrock Nova to an evidence-grounded \textbf{AWS Lambda Rules Engine} using the identical response contract --- keeping every feature 100\% functional live today while activating Bedrock Nova automatically upon approval.
 \end{enumerate}
-}
 
-% --- SECTION 4: LIVE VERIFICATION ---
-\secHeading{04 \textbullet{} Production Verification (Observed on Live AWS Endpoint)}{End-to-End Smoke Results After Final Deployment}
+\secTitle{04 \quad\textbullet\quad PRODUCTION VERIFICATION}{End-to-End Smoke Verification on Live AWS Endpoint}
 
-{\color{SlateText}
-\begin{tcolorbox}[colback=LightIce,colframe=BorderGray,arc=4pt,boxrule=0.6pt,left=10pt,right=10pt,top=6pt,bottom=6pt]
-  \begin{itemize}[leftmargin=12pt,itemsep=2pt,topsep=1pt]
-    \item \textbf{Core Web \& API Routes:} \texttt{GET /}, \texttt{/app}, \texttt{/cohort}, \texttt{/aws-config.json}, \texttt{/api/health}, and \texttt{/api/config} all return HTTP \texttt{200 OK}.
-    \item \textbf{Voice \& Vocab Services:} Live \textbf{Amazon Polly (\texttt{Kajal} Neural)} returns playable base64 MP3 audio (\texttt{200 OK}); \textbf{Transcribe Custom Vocabulary} registers tech stack terms cleanly in \texttt{ap-southeast-1} (\texttt{READY}).
-    \item \textbf{Auth, Storage \& Analytics:} Cognito Guest STS token flow (\texttt{GetId} + \texttt{GetCredentialsForIdentity}), encrypted S3 presigned WAV \texttt{PUT} upload (\texttt{200 OK}), and DynamoDB \texttt{CAMPUS-DEMO-2026} cohort reads/writes verified live.
-    \item \textbf{Browser QA:} Automated smoke tests (\texttt{npm run test:smoke}) and headless Chrome checks passed across all routes with \textbf{0 console errors} and \textbf{0 failed requests}.
+{\fontsize{9.2}{13}\selectfont\color{BodySlate}
+Verified directly against the deployed endpoint (\href{https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com}{\texttt{https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com}}):}
+\vspace{4pt}
+
+\noindent
+\begin{minipage}[t]{0.49\textwidth}
+  \vspace{0pt}
+  {\fontsize{9.0}{12.8}\selectfont\color{BodySlate}
+  \begin{itemize}[leftmargin=12pt,itemsep=2.5pt,topsep=0pt]
+    \item \textbf{SPA \& Config (\texttt{200 OK}):} Verified \texttt{/}, \texttt{/app}, \texttt{/cohort}, \texttt{/aws-config.json}, \texttt{/api/health}, and \texttt{/api/config}.
+    \item \textbf{Polly Neural TTS:} \texttt{POST /api/polly/synthesize} returns playable base64 MP3 audio from \texttt{Kajal} in \texttt{ap-south-1}.
+    \item \textbf{Custom Vocabulary:} Verified resume stack sync to \texttt{READY} state in \texttt{ap-southeast-1}.
+    \item \textbf{Auth, Storage \& DB:} Cognito Guest STS (\texttt{GetId} + credentials), S3 presigned WAV \texttt{200 PUT}, and DynamoDB \texttt{CAMPUS-DEMO-2026} cohort queries verified live.
+    \item \textbf{Automated UI QA:} \texttt{npm run test:smoke} and headless Chrome checks passed with \textbf{0 console errors}.
   \end{itemize}
-\end{tcolorbox}
-}
+  }
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \vspace{0pt}
+  \setlength{\fboxsep}{0pt}%
+  \setlength{\fboxrule}{0.6pt}%
+  {\color{Hairline}\fbox{\includegraphics[width=\linewidth]{c:/Users/singh/techfest/docs/screenshots/cohort-dashboard.png}}}\\[4pt]
+  {\fontsize{7.8}{10}\selectfont\color{Muted}Live Placement Cohort Dashboard (\texttt{/cohort}) backed by \textbf{Amazon DynamoDB} (\texttt{5 RCU / 5 WCU}).}
+\end{minipage}
 
 \end{document}

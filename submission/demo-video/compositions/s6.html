@@ -1,0 +1,139 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Space Grotesk";
+      font-style: normal;
+      font-weight: 600;
+      src: url("assets/fonts/space-grotesk-latin-600-normal.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Geist";
+      font-style: normal;
+      font-weight: 400;
+      src: url("assets/fonts/geist-latin-400-normal.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      font-style: normal;
+      font-weight: 500;
+      src: url("assets/fonts/geist-mono-latin-500-normal.woff2") format("woff2");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(950px 560px at 85% 20%, rgba(16, 185, 129, 0.16), transparent 70%),
+        #0f172a;
+      color: #f8fafc;
+      font-family: "Geist", sans-serif;
+    }
+    .s6-safe {
+      position: absolute;
+      inset: 56px 108px 148px;
+      display: grid;
+      grid-template-columns: 580px minmax(0, 1fr);
+      align-items: center;
+      gap: 48px;
+    }
+    .s6-kicker {
+      font-family: "Geist Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #34d399;
+      margin-bottom: 12px;
+    }
+    .s6-h2 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 52px;
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      margin-bottom: 22px;
+    }
+    .s6-stats {
+      display: grid;
+      gap: 16px;
+    }
+    .s6-stat {
+      padding: 18px 22px;
+      border-radius: 16px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .s6-stat strong {
+      display: block;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 32px;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .s6-stat span {
+      display: block;
+      font-size: 28px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+    .s6-frame {
+      width: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 36px 80px -24px rgba(0, 0, 0, 0.6);
+    }
+    .s6-shot {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s6" data-width="1920" data-height="1080">
+    <div class="s6-safe">
+      <div>
+        <div id="s6-head" class="clip" data-start="0" data-duration="8.01" data-track-index="1">
+          <div>
+            <p class="s6-kicker">05 · S3 + DynamoDB</p>
+            <h2 class="s6-h2">Placement readiness across college batches.</h2>
+          </div>
+        </div>
+        <div class="s6-stats">
+          <div id="s6-st1" class="clip" data-start="1.0" data-duration="7.01" data-track-index="1">
+            <div class="s6-stat">
+              <strong>Amazon S3 Encrypted WAV</strong>
+              <span>Presigned replay with 14-day auto-expiry.</span>
+            </div>
+          </div>
+          <div id="s6-st2" class="clip" data-start="3.4" data-duration="4.61" data-track-index="1">
+            <div class="s6-stat">
+              <strong>DynamoDB Cohort Rollups</strong>
+              <span>Attempt 1 → 2 delta &amp; crutch trends.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="s6-screen" class="clip" data-start="0" data-duration="8.01" data-track-index="2">
+        <div class="s6-frame" data-layout-allow-overflow>
+          <img id="s6-shot-img" class="s6-shot" src="assets/shots/shot-cohort.webp" alt="Campus Placement Cohort Dashboard backed by DynamoDB" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s6-head > div", { opacity: 0.88, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0);
+    tl.fromTo("#s6-screen .s6-frame", { opacity: 0.88, x: 18, scale: 0.98 }, { opacity: 1, x: 0, scale: 1, duration: 0.5, ease: "power3.out" }, 0);
+    tl.fromTo("#s6-st1 .s6-stat", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 1.0);
+    tl.fromTo("#s6-st2 .s6-stat", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 3.4);
+    tl.fromTo("#s6-shot-img", { scale: 1 }, { scale: 1.045, duration: 6.8, ease: "none" }, 0.8);
+    window.__timelines["s6"] = tl;
+    tl.seek(0);
+  </script>
+</template>

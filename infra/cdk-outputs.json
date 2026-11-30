@@ -1,0 +1,11 @@
+{
+  "FluencyMirrorAwsStack": {
+    "UserPoolClientId": "4j92hu0an1575l56hdsakt0svk",
+    "MediaBucketName": "fluencymirrorawsstack-mediabucketbcbb02ba-zdo3l7it5edt",
+    "LiveAppUrl": "https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com",
+    "UserPoolId": "ap-south-1_bp1EZfjF8",
+    "DynamoTableName": "FluencyMirrorAwsStack-FluencyMirrorTable6862F051-VBV2M87Q3G5N",
+    "ApiEndpoint": "https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com",
+    "IdentityPoolId": "ap-south-1:da78b188-7f55-491a-ab13-5f1ba224fd96"
+  }
+}

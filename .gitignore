@@ -8,3 +8,11 @@ skills-lock.json
 PROJECT_HANDOFF.md
 *.log
 .DS_Store
+cdk.out
+infra/node_modules
+infra/cdk.out
+public/aws-config.json
+submission/demo-video/.hyperframes
+submission/Fluency_Mirror_AWS_Demo.mp4
+submission/media_*
+docs/fluency mirror pitch deck.pdf

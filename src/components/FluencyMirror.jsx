@@ -7,12 +7,14 @@ function formatClock(sec) {
   return `${mins}:${String(rem).padStart(2, '0')}`;
 }
 
-function formatModeLabel(mode) {
+function formatModeLabel(mode, modelUsed) {
+  if (modelUsed && String(mode || '').includes('bedrock')) {
+    return `Bedrock · ${modelUsed.replace('Amazon ', '')}`;
+  }
   if (!mode) return 'Diagnostics';
   const m = String(mode).toLowerCase();
-  if (m.includes('gemini')) return 'Gemini AI';
-  if (m.includes('openai')) return 'OpenAI';
-  return 'Local Engine';
+  if (m.includes('bedrock')) return 'Amazon Bedrock Nova';
+  return 'AWS Lambda Engine';
 }
 
 function SpeakerIcon({ size = 13 }) {
@@ -113,16 +115,20 @@ export function FluencyMirror({
   cleanedTranscript,
   audioUrl,
   hasRoleContext,
+  pollyVoice = 'Kajal',
   onStartRespeak,
   onPracticeFollowUp,
   onBackToSetup,
   onRetrySameAttempt,
-  onOpenLlmSettings,
+  onOpenAwsSettings,
 }) {
   const audioRef = useRef(null);
+  const pollyAudioRef = useRef(null);
+  const pollyCacheRef = useRef(new Map());
   const ttsSessionRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [ttsState, setTtsState] = useState({ key: null, status: 'idle' });
+  const [ttsError, setTtsError] = useState('');
   const [currentTime, setCurrentTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
@@ -139,8 +145,14 @@ export function FluencyMirror({
 
   const stopSpeech = () => {
     ttsSessionRef.current += 1;
-    if (window.speechSynthesis) {
-      window.speechSynthesis.cancel();
+    if (pollyAudioRef.current) {
+      try {
+        pollyAudioRef.current.pause();
+        pollyAudioRef.current.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      pollyAudioRef.current = null;
     }
     setTtsState({ key: null, status: 'idle' });
   };
@@ -153,13 +165,18 @@ export function FluencyMirror({
     setActiveTimestamp(null);
     setHoverTime(null);
     setHoveredEventId(null);
+    setTtsError('');
     stopSpeech();
   }, [audioUrl, analysis]);
 
   useEffect(() => {
     return () => {
-      if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
+      if (pollyAudioRef.current) {
+        try {
+          pollyAudioRef.current.pause();
+        } catch {
+          // ignore
+        }
       }
     };
   }, []);
@@ -278,43 +295,72 @@ export function FluencyMirror({
     setHoverTime(Number((ratio * totalDurationSec).toFixed(1)));
   };
 
-  const toggleSpeech = (speechKey, text) => {
-    if (!window.speechSynthesis || !text) return;
-    const synth = window.speechSynthesis;
+  const toggleSpeech = async (speechKey, text) => {
+    if (!text) return;
+    setTtsError('');
 
-    if (ttsState.key === speechKey && ttsState.status === 'speaking') {
-      synth.pause();
+    if (ttsState.key === speechKey && ttsState.status === 'speaking' && pollyAudioRef.current) {
+      pollyAudioRef.current.pause();
       setTtsState({ key: speechKey, status: 'paused' });
       return;
     }
 
-    if (ttsState.key === speechKey && ttsState.status === 'paused') {
-      synth.resume();
+    if (ttsState.key === speechKey && ttsState.status === 'paused' && pollyAudioRef.current) {
+      pollyAudioRef.current.play().catch(() => {});
       setTtsState({ key: speechKey, status: 'speaking' });
       return;
     }
 
-    const sessionId = ttsSessionRef.current + 1;
-    ttsSessionRef.current = sessionId;
-    synth.cancel();
-
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'en-IN';
-    utter.rate = 0.98;
-    utter.onend = () => {
-      if (ttsSessionRef.current === sessionId) {
-        setTtsState({ key: null, status: 'idle' });
-      }
-    };
-    utter.onerror = (evt) => {
-      if (evt?.error === 'canceled' || evt?.error === 'interrupted') return;
-      if (ttsSessionRef.current === sessionId) {
-        setTtsState({ key: null, status: 'idle' });
-      }
-    };
-
+    stopSpeech();
+    const sessionId = ttsSessionRef.current;
     setTtsState({ key: speechKey, status: 'speaking' });
-    synth.speak(utter);
+
+    try {
+      const cacheKey = `${pollyVoice}:${text}`;
+      let srcUrl = pollyCacheRef.current.get(cacheKey);
+
+      if (!srcUrl) {
+        const res = await fetch('/api/polly/synthesize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            voice: pollyVoice,
+            ratePct: 96,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.audioBase64) {
+          throw new Error(data?.message || 'Amazon Polly playback unavailable.');
+        }
+        srcUrl = `data:${data.contentType || 'audio/mpeg'};base64,${data.audioBase64}`;
+        pollyCacheRef.current.set(cacheKey, srcUrl);
+      }
+
+      if (ttsSessionRef.current !== sessionId) return;
+
+      const player = new Audio(srcUrl);
+      pollyAudioRef.current = player;
+      player.onended = () => {
+        if (ttsSessionRef.current === sessionId) {
+          pollyAudioRef.current = null;
+          setTtsState({ key: null, status: 'idle' });
+        }
+      };
+      player.onerror = () => {
+        if (ttsSessionRef.current === sessionId) {
+          pollyAudioRef.current = null;
+          setTtsState({ key: null, status: 'idle' });
+        }
+      };
+
+      await player.play();
+    } catch (err) {
+      if (ttsSessionRef.current === sessionId) {
+        setTtsState({ key: null, status: 'idle' });
+        setTtsError(err.message || 'Amazon Polly unavailable right now.');
+      }
+    }
   };
 
   const rawTrimmed = (rawTranscript || '').trim();
@@ -344,16 +390,21 @@ export function FluencyMirror({
             {scenario?.category && <span className="badge badge-neutral">{scenario.category}</span>}
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200/80">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-              {formatModeLabel(analysis.mode)}
+              {formatModeLabel(analysis.mode, analysis.modelUsed)}
             </span>
-            {analysis.mode === 'local_fallback' && onOpenLlmSettings && (
+            {analysis.usedAcousticWordTimings && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                Transcribe Word Timestamps
+              </span>
+            )}
+            {analysis.mode === 'local_deterministic' && onOpenAwsSettings && (
               <button
                 type="button"
-                onClick={onOpenLlmSettings}
-                title="Fluency Mirror is BYOK — click to paste your Gemini or OpenAI API key for AI coaching"
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200/90 hover:bg-amber-100 transition-colors"
+                onClick={onOpenAwsSettings}
+                title="Inspect Amazon Bedrock & AWS Engine settings"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200/70 transition-colors"
               >
-                + Add BYOK key for AI
+                AWS Lambda Mode · Settings
               </button>
             )}
             <span className="text-[11px] sm:text-xs text-zinc-400 tabular-nums">
@@ -382,14 +433,23 @@ export function FluencyMirror({
         </div>
       </div>
 
-      {analysis.llmWarning && (
+      {ttsError ? (
         <div className="alert alert-warning flex items-start sm:items-center gap-2.5">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 mt-0.5 sm:mt-0" aria-hidden="true">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
             <line x1="12" y1="9" x2="12" y2="13" />
             <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
-          <span className="min-w-0 break-words">{analysis.llmWarning}</span>
+          <span className="min-w-0 break-words">{ttsError}</span>
+        </div>
+      ) : (analysis.awsWarning || analysis.llmWarning) && (
+        <div className="rounded-xl border border-blue-200/80 bg-blue-50/75 px-3.5 py-2.5 text-xs text-slate-700 flex items-start sm:items-center gap-2.5">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 mt-0.5 sm:mt-0 text-blue-600" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
+          <span className="min-w-0 break-words">{analysis.awsWarning || analysis.llmWarning}</span>
         </div>
       )}
 
@@ -929,7 +989,7 @@ export function FluencyMirror({
             <div className="mt-3.5 sm:mt-4 pt-3.5 sm:pt-4 border-t border-zinc-100 space-y-3 fade-in">
               {transcriptsIdentical && (
                 <p className="text-xs text-zinc-500 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-                  Identical to raw audio (Wispr Desktop text was not injected, so mic monitor transcript was used).
+                  Showing unified Amazon Transcribe output alongside acoustic RMS silence freezes.
                 </p>
               )}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-w-0">

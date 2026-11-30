@@ -1,20 +1,63 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { encodeWavBytes, mergeInt16Chunks, uint8ToBase64 } from './wavUtils.js';
+import {
+  StartStreamTranscriptionCommand,
+  TranscribeStreamingClient,
+} from '@aws-sdk/client-transcribe-streaming';
+import { getTranscribeCredentialsProvider, loadAwsRuntimeConfig } from '../aws/awsSession.js';
+import { encodeWavBytes, mergeInt16Chunks } from './wavUtils.js';
 
-const DEFAULT_DICTIONARY = [
-  'CGPA',
-  'internship',
-  'backend',
-  'API',
-  'deployment',
-  'React',
-  'Node.js',
-  'PostgreSQL',
-  'Docker',
-  'microservices',
-  'latency',
-  'Wispr Flow',
-];
+const REGIONAL_LOCALE_MAP = {
+  hi: 'hi-IN',
+  ta: 'ta-IN',
+  te: 'te-IN',
+  bn: 'bn-IN',
+  mr: 'mr-IN',
+};
+
+function createAsyncAudioQueue() {
+  const queue = [];
+  const waiters = [];
+  let closed = false;
+
+  return {
+    push(pcmBytes) {
+      if (closed) return;
+      if (waiters.length > 0) {
+        const resolve = waiters.shift();
+        resolve({ value: { AudioEvent: { AudioChunk: pcmBytes } }, done: false });
+      } else {
+        queue.push(pcmBytes);
+      }
+    },
+    close() {
+      if (closed) return;
+      closed = true;
+      while (waiters.length > 0) {
+        const resolve = waiters.shift();
+        resolve({ value: undefined, done: true });
+      }
+    },
+    async *[Symbol.asyncIterator]() {
+      while (true) {
+        if (queue.length > 0) {
+          const nextBytes = queue.shift();
+          yield { AudioEvent: { AudioChunk: nextBytes } };
+          continue;
+        }
+        if (closed) return;
+        const item = await new Promise((resolve) => waiters.push(resolve));
+        if (item.done) return;
+        yield item.value;
+      }
+    },
+  };
+}
+
+function buildTranscriptFromSegments(committedSegments, partialSegment) {
+  const committedText = committedSegments.map((s) => s.text).join(' ').trim();
+  const partialText = partialSegment?.text?.trim() || '';
+  return [committedText, partialText].filter(Boolean).join(' ').trim();
+}
 
 export function useVoiceSession() {
   const [status, setStatus] = useState('idle'); // idle | connecting | recording | finalizing | error
@@ -25,21 +68,26 @@ export function useVoiceSession() {
   const [silenceFreezes, setSilenceFreezes] = useState([]);
   const [rawTranscript, setRawTranscript] = useState('');
   const [cleanedTranscript, setCleanedTranscript] = useState('');
+  const [wordTimings, setWordTimings] = useState([]);
   const [audioUrl, setAudioUrl] = useState('');
+  const [audioBlob, setAudioBlob] = useState(null);
   const [captureError, setCaptureError] = useState('');
+  const [transcribeActive, setTranscribeActive] = useState(false);
 
   const audioCtxRef = useRef(null);
   const streamRef = useRef(null);
   const workletRef = useRef(null);
-  const recognitionRef = useRef(null);
-  const wsRef = useRef(null);
   const timerRef = useRef(null);
 
   const pcmChunksRef = useRef([]);
-  const packetPosRef = useRef(0);
-  const wisprTokenRef = useRef('');
-  const wisprTranscriptRef = useRef('');
-  const rawTranscriptRef = useRef('');
+  const audioQueueRef = useRef(null);
+  const transcribePromiseRef = useRef(null);
+  const transcribeAbortRef = useRef(null);
+
+  const committedSegmentsRef = useRef([]);
+  const partialSegmentRef = useRef(null);
+  const committedWordTimingsRef = useRef([]);
+
   const freezesRef = useRef([]);
   const silenceStartRef = useRef(null);
   const speechStartedRef = useRef(false);
@@ -47,24 +95,15 @@ export function useVoiceSession() {
   const ambientSamplesRef = useRef([]);
   const nudge15FiredRef = useRef(false);
   const targetSecRef = useRef(45);
-  const modeRef = useRef('wispr_desktop');
-  const languageRef = useRef(['en', 'hi']);
-  const dictionaryRef = useRef(DEFAULT_DICTIONARY);
+  const modeRef = useRef('transcribe_en_in');
 
   const cleanupMedia = useCallback(() => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.onresult = null;
-        recognitionRef.current.onerror = null;
-        recognitionRef.current.stop();
-      } catch {
-        // ignore stop errors
-      }
-      recognitionRef.current = null;
+    if (audioQueueRef.current) {
+      audioQueueRef.current.close();
     }
     if (workletRef.current) {
       try {
@@ -93,9 +132,9 @@ export function useVoiceSession() {
   useEffect(() => {
     return () => {
       cleanupMedia();
-      if (wsRef.current) {
+      if (transcribeAbortRef.current) {
         try {
-          wsRef.current.close();
+          transcribeAbortRef.current.abort();
         } catch {
           // ignore
         }
@@ -108,7 +147,6 @@ export function useVoiceSession() {
       setStatus('finalizing');
       const totalDuration = Math.max(1, Number(((Date.now() - startTsRef.current) / 1000).toFixed(1)));
 
-      // Close any open silence freeze at end of recording
       if (silenceStartRef.current !== null) {
         const freezeDur = (Date.now() - silenceStartRef.current) / 1000;
         if (freezeDur >= 1.2) {
@@ -126,110 +164,60 @@ export function useVoiceSession() {
 
       cleanupMedia();
 
-      // Build playable WAV blob for pill timestamp scrubbing
-      const merged = mergeInt16Chunks(pcmChunksRef.current);
-      let fullWavBase64 = '';
-      if (merged.length > 0) {
-        const wavBytes = encodeWavBytes(merged, 16000);
-        const blob = new Blob([wavBytes], { type: 'audio/wav' });
-        setAudioUrl((prev) => {
-          if (prev) URL.revokeObjectURL(prev);
-          return URL.createObjectURL(blob);
-        });
-        fullWavBase64 = uint8ToBase64(wavBytes);
+      // Wait briefly for Amazon Transcribe Streaming final result flush
+      if (transcribePromiseRef.current) {
+        await Promise.race([
+          transcribePromiseRef.current,
+          new Promise((resolve) => setTimeout(resolve, 3500)),
+        ]);
+        transcribePromiseRef.current = null;
       }
-
-      let finalClean = manualDictatedText.trim() || wisprTranscriptRef.current.trim();
-      const finalRaw = rawTranscriptRef.current.trim();
-
-      // If in Wispr API mode, commit WebSocket and retry REST fallback if needed
-      if (modeRef.current === 'wispr_api' && wsRef.current) {
-        const ws = wsRef.current;
-        const wsPromise = new Promise((resolve) => {
-          const timeout = setTimeout(() => resolve(wisprTranscriptRef.current), 4000);
-          ws.addEventListener('message', (event) => {
-            try {
-              const msg = JSON.parse(event.data);
-              if (msg?.text || msg?.transcript || msg?.body?.text) {
-                const text = msg.text || msg.transcript || msg.body?.text || '';
-                wisprTranscriptRef.current = text;
-                if (msg.status === 'formatted' || msg.final || msg.type === 'final') {
-                  clearTimeout(timeout);
-                  resolve(text);
-                }
-              }
-            } catch {
-              // ignore non-json
-            }
-          });
-          ws.addEventListener('close', () => {
-            clearTimeout(timeout);
-            resolve(wisprTranscriptRef.current);
-          });
-          ws.addEventListener('error', () => {
-            clearTimeout(timeout);
-            resolve(wisprTranscriptRef.current);
-          });
-        });
-
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(
-            JSON.stringify({
-              type: 'commit',
-              total_packets: packetPosRef.current,
-            })
-          );
-        }
-
-        finalClean = (await wsPromise)?.trim() || finalClean;
+      if (transcribeAbortRef.current) {
         try {
-          ws.close();
+          transcribeAbortRef.current.abort();
         } catch {
           // ignore
         }
-        wsRef.current = null;
-
-        // Automatic REST fallback if WS returned empty or <8 words
-        const wordCount = finalClean ? finalClean.split(/\s+/).filter(Boolean).length : 0;
-        if (wordCount < 8 && fullWavBase64 && wisprTokenRef.current) {
-          try {
-            const restRes = await fetch('/api/wispr/rest-fallback', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                clientToken: wisprTokenRef.current,
-                audio: fullWavBase64,
-                language: languageRef.current,
-                context: {
-                  app: { name: 'Fluency Mirror', type: 'other' },
-                  dictionary_context: dictionaryRef.current,
-                },
-              }),
-            });
-            if (restRes.ok) {
-              const restData = await restRes.json();
-              const restText = restData?.text || restData?.transcript || '';
-              if (restText.trim()) finalClean = restText.trim();
-            }
-          } catch {
-            // keep existing transcript if REST retry fails
-          }
-        }
+        transcribeAbortRef.current = null;
       }
 
-      if (!finalClean && finalRaw) {
-        finalClean = finalRaw;
+      // Build playable 16 kHz WAV Blob for instant scrubbing + S3 upload
+      const merged = mergeInt16Chunks(pcmChunksRef.current);
+      let nextBlob = null;
+      if (merged.length > 0) {
+        const wavBytes = encodeWavBytes(merged, 16000);
+        nextBlob = new Blob([wavBytes], { type: 'audio/wav' });
+        setAudioBlob(nextBlob);
+        setAudioUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return URL.createObjectURL(nextBlob);
+        });
+      } else {
+        setAudioBlob(null);
       }
 
-      setCleanedTranscript(finalClean);
-      setRawTranscript(finalRaw || finalClean);
+      const finalTranscribed = buildTranscriptFromSegments(
+        committedSegmentsRef.current,
+        partialSegmentRef.current
+      );
+      const finalManual = manualDictatedText.trim();
+      const resolvedRaw = finalManual || finalTranscribed;
+      const resolvedClean = finalTranscribed || finalManual;
+
+      const timings = committedWordTimingsRef.current;
+      setWordTimings(timings);
+      setRawTranscript(resolvedRaw);
+      setCleanedTranscript(resolvedClean);
+      setTranscribeActive(false);
       setStatus('idle');
 
       return {
-        rawTranscript: finalRaw || finalClean,
-        cleanedTranscript: finalClean || finalRaw,
+        rawTranscript: resolvedRaw,
+        cleanedTranscript: resolvedClean,
         durationSec: totalDuration,
         silenceFreezes: freezesRef.current,
+        wordTimings: timings,
+        audioBlob: nextBlob,
       };
     },
     [cleanupMedia]
@@ -237,12 +225,13 @@ export function useVoiceSession() {
 
   const startRecording = useCallback(
     async ({
-      captureMode = 'wispr_desktop',
+      captureMode = 'transcribe_en_in',
       whisperMode = false,
       targetSec = 45,
-      language = ['en', 'hi'],
-      dictionaryContext = [],
-      wisprApiKey = '',
+      languageCode = 'hi',
+      vocabularyName = '',
+      vocabularyReady = false,
+      cognitoSession = null,
       onAutoTimerEnd,
     }) => {
       setCaptureError('');
@@ -251,17 +240,16 @@ export function useVoiceSession() {
       setSilenceFreezes([]);
       setRawTranscript('');
       setCleanedTranscript('');
+      setWordTimings([]);
       setElapsedSec(0);
+      setTranscribeActive(false);
 
       modeRef.current = captureMode;
       targetSecRef.current = targetSec;
-      languageRef.current = language;
-      dictionaryRef.current = [...new Set([...DEFAULT_DICTIONARY, ...dictionaryContext])].slice(0, 40);
       pcmChunksRef.current = [];
-      packetPosRef.current = 0;
-      wisprTokenRef.current = '';
-      wisprTranscriptRef.current = '';
-      rawTranscriptRef.current = '';
+      committedSegmentsRef.current = [];
+      partialSegmentRef.current = null;
+      committedWordTimingsRef.current = [];
       freezesRef.current = [];
       silenceStartRef.current = null;
       speechStartedRef.current = false;
@@ -271,62 +259,6 @@ export function useVoiceSession() {
       setStatus('connecting');
 
       try {
-        // If Wispr API mode is selected, mint short-lived JWT first
-        if (captureMode === 'wispr_api') {
-          const tokenRes = await fetch('/api/wispr/token', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(wisprApiKey ? { 'x-wispr-key': wisprApiKey } : {}),
-            },
-            body: JSON.stringify({ clientId: `fm_${Date.now()}` }),
-          });
-          const tokenData = await tokenRes.json();
-          if (!tokenRes.ok || !tokenData.access_token) {
-            throw new Error(tokenData.message || 'Wispr Flow API key not set or invalid.');
-          }
-          wisprTokenRef.current = tokenData.access_token;
-
-          const wsUrl = `wss://platform-api.wisprflow.ai/api/v1/dash/client_ws?client_key=${encodeURIComponent(
-            `Bearer ${tokenData.access_token}`
-          )}`;
-          const ws = new WebSocket(wsUrl);
-          wsRef.current = ws;
-
-          await new Promise((resolve, reject) => {
-            const timer = setTimeout(() => reject(new Error('Wispr WebSocket connection timed out.')), 6000);
-            ws.onopen = () => {
-              clearTimeout(timer);
-              ws.send(
-                JSON.stringify({
-                  type: 'auth',
-                  access_token: tokenData.access_token,
-                  language: languageRef.current,
-                  context: {
-                    app: { name: 'Fluency Mirror', type: 'other' },
-                    dictionary_context: dictionaryRef.current,
-                  },
-                })
-              );
-              resolve();
-            };
-            ws.onerror = () => {
-              clearTimeout(timer);
-              reject(new Error('Wispr WebSocket connection failed.'));
-            };
-          });
-
-          ws.onmessage = (event) => {
-            try {
-              const msg = JSON.parse(event.data);
-              const txt = msg?.text || msg?.transcript || msg?.body?.text;
-              if (txt) wisprTranscriptRef.current = txt;
-            } catch {
-              // ignore
-            }
-          };
-        }
-
         // Request microphone with browser noiseSuppression + echoCancellation
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -358,9 +290,98 @@ export function useVoiceSession() {
         workletNode.connect(silentSink);
         silentSink.connect(audioCtx.destination);
 
+        // Start Amazon Transcribe Streaming WebSocket if Cognito Identity Pool is configured
+        const awsCfg = await loadAwsRuntimeConfig();
+        const creds = captureMode !== 'offline_mic' ? getTranscribeCredentialsProvider(awsCfg, cognitoSession) : null;
+
+        let queue = null;
+        if (creds) {
+          queue = createAsyncAudioQueue();
+          audioQueueRef.current = queue;
+          const abortController = new AbortController();
+          transcribeAbortRef.current = abortController;
+
+          const transcribeClient = new TranscribeStreamingClient({
+            region: awsCfg.transcribeRegion || 'ap-southeast-1',
+            credentials: creds,
+          });
+
+          const isMultilingual = captureMode === 'transcribe_multilingual';
+          const regionalLocale = REGIONAL_LOCALE_MAP[languageCode] || 'hi-IN';
+
+          const commandParams = {
+            MediaEncoding: 'pcm',
+            MediaSampleRateHertz: 16000,
+            AudioStream: queue,
+            ...(isMultilingual
+              ? {
+                  IdentifyMultipleLanguages: true,
+                  LanguageOptions: `en-IN,${regionalLocale}`,
+                }
+              : {
+                  LanguageCode: 'en-IN',
+                  ...(vocabularyName && vocabularyReady ? { VocabularyName: vocabularyName } : {}),
+                }),
+          };
+
+          setTranscribeActive(true);
+          transcribePromiseRef.current = (async () => {
+            try {
+              const response = await transcribeClient.send(
+                new StartStreamTranscriptionCommand(commandParams),
+                { abortSignal: abortController.signal }
+              );
+
+              if (response.TranscriptResultStream) {
+                for await (const event of response.TranscriptResultStream) {
+                  const results = event?.TranscriptEvent?.Transcript?.Results || [];
+                  for (const result of results) {
+                    const alt = result?.Alternatives?.[0];
+                    if (!alt) continue;
+                    const text = alt.Transcript || '';
+
+                    if (result.IsPartial) {
+                      partialSegmentRef.current = { text };
+                    } else {
+                      partialSegmentRef.current = null;
+                      if (text.trim()) {
+                        committedSegmentsRef.current.push({ text: text.trim() });
+                      }
+                      const items = alt.Items || [];
+                      for (const item of items) {
+                        if (item.Type === 'pronunciation' && item.Content) {
+                          committedWordTimingsRef.current.push({
+                            word: item.Content,
+                            startSec: Number(item.StartTime || 0),
+                            endSec: Number(item.EndTime || 0),
+                          });
+                        }
+                      }
+                    }
+
+                    const combined = buildTranscriptFromSegments(
+                      committedSegmentsRef.current,
+                      partialSegmentRef.current
+                    );
+                    setRawTranscript(combined);
+                    setCleanedTranscript(combined);
+                  }
+                }
+              }
+            } catch (streamErr) {
+              if (streamErr?.name !== 'AbortError') {
+                setTranscribeActive(false);
+                setCaptureError(
+                  `Amazon Transcribe stream warning: ${streamErr.message || 'Check Cognito permissions or switch to Offline Mic mode.'}`
+                );
+              }
+            }
+          })();
+        }
+
         const rmsSpeechThreshold = whisperMode ? 0.01 : 0.015;
         startTsRef.current = Date.now();
-
+        // Keep ~100-200ms audio slices streaming smoothly by also flushing chunk buffers
         workletNode.port.onmessage = (event) => {
           const { type, rms, pcm } = event.data;
           const now = Date.now();
@@ -369,7 +390,6 @@ export function useVoiceSession() {
           if (type === 'rms') {
             setVolumeLevel(Math.min(100, Math.round(rms * 600)));
 
-            // Ambient noise check in first 2 seconds
             if (secElapsed <= 2.0) {
               ambientSamplesRef.current.push(rms);
               if (ambientSamplesRef.current.length >= 10 && !whisperMode) {
@@ -381,7 +401,6 @@ export function useVoiceSession() {
               }
             }
 
-            // Speech vs >1.2s freeze tracking
             if (rms >= rmsSpeechThreshold) {
               speechStartedRef.current = true;
               if (silenceStartRef.current !== null) {
@@ -412,64 +431,16 @@ export function useVoiceSession() {
           if (type === 'chunk' && pcm) {
             const int16 = new Int16Array(pcm);
             pcmChunksRef.current.push(int16);
-
-            // Stream 1-second WAV chunk over Wispr WebSocket if connected
-            if (modeRef.current === 'wispr_api' && wsRef.current?.readyState === WebSocket.OPEN) {
-              const wavBytes = encodeWavBytes(int16, 16000);
-              const base64Audio = uint8ToBase64(wavBytes);
-              wsRef.current.send(
-                JSON.stringify({
-                  type: 'append',
-                  position: packetPosRef.current,
-                  audio_packets: {
-                    packets: [base64Audio],
-                    volumes: [Number(rms.toFixed(4))],
-                    packet_duration: 1,
-                    audio_encoding: 'wav',
-                    byte_encoding: 'base64',
-                  },
-                })
-              );
-              packetPosRef.current += 1;
+            if (queue) {
+              // Slice 1-second 32KB PCM buffer into 8KB (~250ms) frames for low-latency Transcribe streaming
+              const rawBytes = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
+              const frameSize = 8000;
+              for (let offset = 0; offset < rawBytes.length; offset += frameSize) {
+                queue.push(rawBytes.slice(offset, offset + frameSize));
+              }
             }
           }
         };
-
-        // Parallel verbatim Web Speech API pass (preserves fillers & Hinglish crutches locally)
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SpeechRecognition) {
-          const recognition = new SpeechRecognition();
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          recognition.lang = 'en-IN';
-          let committedFinal = '';
-
-          recognition.onresult = (evt) => {
-            let interim = '';
-            for (let i = evt.resultIndex; i < evt.results.length; i++) {
-              const transcript = evt.results[i][0].transcript;
-              if (evt.results[i].isFinal) {
-                committedFinal += `${transcript} `;
-              } else {
-                interim += transcript;
-              }
-            }
-            const combined = `${committedFinal}${interim}`.trim();
-            rawTranscriptRef.current = combined;
-            setRawTranscript(combined);
-          };
-
-          recognition.onerror = () => {
-            // Non-fatal: audio recording + Wispr still work cleanly
-          };
-
-          try {
-            recognition.start();
-            recognitionRef.current = recognition;
-          } catch {
-            // ignore if already running
-          }
-        }
 
         setStatus('recording');
 
@@ -486,8 +457,9 @@ export function useVoiceSession() {
         }, 250);
       } catch (err) {
         cleanupMedia();
+        setTranscribeActive(false);
         setStatus('error');
-        setCaptureError(err.message || 'Microphone or Wispr connection error.');
+        setCaptureError(err.message || 'Microphone or Amazon Transcribe connection error.');
       }
     },
     [cleanupMedia]
@@ -502,8 +474,11 @@ export function useVoiceSession() {
     silenceFreezes,
     rawTranscript,
     cleanedTranscript,
+    wordTimings,
     audioUrl,
+    audioBlob,
     captureError,
+    transcribeActive,
     startRecording,
     stopRecording,
     setRawTranscript,

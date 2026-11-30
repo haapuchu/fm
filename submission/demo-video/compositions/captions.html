@@ -1,0 +1,202 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Geist";
+      font-style: normal;
+      font-weight: 600;
+      src: url("assets/fonts/geist-latin-600-normal.woff2") format("woff2");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      font-family: "Geist", sans-serif;
+    }
+    #captions-stage {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .cap-slot {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 56px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      overflow: visible;
+    }
+    .cap-pill {
+      display: inline-block;
+      max-width: 1440px;
+      padding: 12px 30px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+      color: #ffffff;
+      font-size: 36px;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      opacity: 0;
+      visibility: hidden;
+    }
+  </style>
+
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div id="captions-stage" data-layout-allow-overlap>
+      <div id="cap-1" class="clip cap-slot" data-start="0.26" data-duration="1.56" data-track-index="0">
+        <span class="cap-pill">Indian graduates write clean</span>
+      </div>
+      <div id="cap-2" class="clip cap-slot" data-start="1.85" data-duration="1.46" data-track-index="0">
+        <span class="cap-pill">code yet freeze or</span>
+      </div>
+      <div id="cap-3" class="clip cap-slot" data-start="3.34" data-duration="1.35" data-track-index="0">
+        <span class="cap-pill">slip into fillers like</span>
+      </div>
+      <div id="cap-4" class="clip cap-slot" data-start="4.72" data-duration="2.4" data-track-index="0">
+        <span class="cap-pill">matlab and basically live</span>
+      </div>
+      <div id="cap-5" class="clip cap-slot" data-start="7.15" data-duration="1.55" data-track-index="0">
+        <span class="cap-pill">Fluency Mirror trains delivery</span>
+      </div>
+      <div id="cap-6" class="clip cap-slot" data-start="8.73" data-duration="1.69" data-track-index="0">
+        <span class="cap-pill">on AWS without touching</span>
+      </div>
+      <div id="cap-7" class="clip cap-slot" data-start="10.45" data-duration="0.8" data-track-index="0">
+        <span class="cap-pill">your accent</span>
+      </div>
+      <div id="cap-8" class="clip cap-slot" data-start="12.08" data-duration="1.81" data-track-index="0">
+        <span class="cap-pill">Blind Capture hides live text</span>
+      </div>
+      <div id="cap-9" class="clip cap-slot" data-start="13.92" data-duration="1.52" data-track-index="0">
+        <span class="cap-pill">for 45 seconds while</span>
+      </div>
+      <div id="cap-10" class="clip cap-slot" data-start="15.47" data-duration="1.42" data-track-index="0">
+        <span class="cap-pill">Cognito streams audio to</span>
+      </div>
+      <div id="cap-11" class="clip cap-slot" data-start="16.92" data-duration="1.73" data-track-index="0">
+        <span class="cap-pill">Amazon Transcribe Streaming and</span>
+      </div>
+      <div id="cap-12" class="clip cap-slot" data-start="18.68" data-duration="1.77" data-track-index="0">
+        <span class="cap-pill">tracks freezes over 1.2</span>
+      </div>
+      <div id="cap-13" class="clip cap-slot" data-start="20.48" data-duration="0.64" data-track-index="0">
+        <span class="cap-pill">seconds</span>
+      </div>
+      <div id="cap-14" class="clip cap-slot" data-start="21.95" data-duration="1.09" data-track-index="0">
+        <span class="cap-pill">Every layer runs on</span>
+      </div>
+      <div id="cap-15" class="clip cap-slot" data-start="23.07" data-duration="2.18" data-track-index="0">
+        <span class="cap-pill">AWS Free Tier from Textract</span>
+      </div>
+      <div id="cap-16" class="clip cap-slot" data-start="25.28" data-duration="1.49" data-track-index="0">
+        <span class="cap-pill">resume parsing and Transcribe</span>
+      </div>
+      <div id="cap-17" class="clip cap-slot" data-start="26.8" data-duration="2.49" data-track-index="0">
+        <span class="cap-pill">Custom Vocabulary to API Gateway</span>
+      </div>
+      <div id="cap-18" class="clip cap-slot" data-start="29.32" data-duration="2.13" data-track-index="0">
+        <span class="cap-pill">AWS Lambda Amazon Polly</span>
+      </div>
+      <div id="cap-19" class="clip cap-slot" data-start="31.48" data-duration="1.27" data-track-index="0">
+        <span class="cap-pill">and DynamoDB</span>
+      </div>
+      <div id="cap-20" class="clip cap-slot" data-start="33.65" data-duration="1.67" data-track-index="0">
+        <span class="cap-pill">Inside the Result Analysis page</span>
+      </div>
+      <div id="cap-21" class="clip cap-slot" data-start="35.35" data-duration="1.45" data-track-index="0">
+        <span class="cap-pill">Fluency Mirror pinpoints your</span>
+      </div>
+      <div id="cap-22" class="clip cap-slot" data-start="36.83" data-duration="1.81" data-track-index="0">
+        <span class="cap-pill">exact Time-to-Point highlights</span>
+      </div>
+      <div id="cap-23" class="clip cap-slot" data-start="38.67" data-duration="0.93" data-track-index="0">
+        <span class="cap-pill">every filler dot on</span>
+      </div>
+      <div id="cap-24" class="clip cap-slot" data-start="39.63" data-duration="1.52" data-track-index="0">
+        <span class="cap-pill">the interactive waveform and</span>
+      </div>
+      <div id="cap-25" class="clip cap-slot" data-start="41.18" data-duration="1.14" data-track-index="0">
+        <span class="cap-pill">maps timestamps in the</span>
+      </div>
+      <div id="cap-26" class="clip cap-slot" data-start="42.35" data-duration="1.57" data-track-index="0">
+        <span class="cap-pill">Crutch and Pause timeline</span>
+      </div>
+      <div id="cap-27" class="clip cap-slot" data-start="44.93" data-duration="1.57" data-track-index="0">
+        <span class="cap-pill">Below the waveform speakers</span>
+      </div>
+      <div id="cap-28" class="clip cap-slot" data-start="46.53" data-duration="1.7" data-track-index="0">
+        <span class="cap-pill">review 3 Lead Proof</span>
+      </div>
+      <div id="cap-29" class="clip cap-slot" data-start="48.26" data-duration="0.93" data-track-index="0">
+        <span class="cap-pill">beats Listen to a</span>
+      </div>
+      <div id="cap-30" class="clip cap-slot" data-start="49.22" data-duration="1.51" data-track-index="0">
+        <span class="cap-pill">tightened 30-second script</span>
+      </div>
+      <div id="cap-31" class="clip cap-slot" data-start="50.76" data-duration="1.71" data-track-index="0">
+        <span class="cap-pill">synthesized by Amazon Polly</span>
+      </div>
+      <div id="cap-32" class="clip cap-slot" data-start="52.5" data-duration="1.43" data-track-index="0">
+        <span class="cap-pill">inspect tailored interviewer</span>
+      </div>
+      <div id="cap-33" class="clip cap-slot" data-start="53.96" data-duration="1.47" data-track-index="0">
+        <span class="cap-pill">follow-ups and re-speak</span>
+      </div>
+      <div id="cap-34" class="clip cap-slot" data-start="55.46" data-duration="0.7" data-track-index="0">
+        <span class="cap-pill">Attempt 2</span>
+      </div>
+      <div id="cap-35" class="clip cap-slot" data-start="57.17" data-duration="1.76" data-track-index="0">
+        <span class="cap-pill">Completed drills save encrypted</span>
+      </div>
+      <div id="cap-36" class="clip cap-slot" data-start="58.96" data-duration="1.63" data-track-index="0">
+        <span class="cap-pill">recordings to Amazon S3 and</span>
+      </div>
+      <div id="cap-37" class="clip cap-slot" data-start="60.62" data-duration="1.69" data-track-index="0">
+        <span class="cap-pill">batch metrics to DynamoDB</span>
+      </div>
+      <div id="cap-38" class="clip cap-slot" data-start="62.34" data-duration="1.31" data-track-index="0">
+        <span class="cap-pill">for college placement cohort</span>
+      </div>
+      <div id="cap-39" class="clip cap-slot" data-start="63.68" data-duration="0.69" data-track-index="0">
+        <span class="cap-pill">readiness</span>
+      </div>
+      <div id="cap-40" class="clip cap-slot" data-start="65.19" data-duration="2.01" data-track-index="0">
+        <span class="cap-pill">Fluency Mirror Speak clearly on</span>
+      </div>
+      <div id="cap-41" class="clip cap-slot" data-start="67.23" data-duration="1.51" data-track-index="0">
+        <span class="cap-pill">the interview mic Deployed</span>
+      </div>
+      <div id="cap-42" class="clip cap-slot" data-start="68.77" data-duration="1.28" data-track-index="0">
+        <span class="cap-pill">live on AWS for</span>
+      </div>
+      <div id="cap-43" class="clip cap-slot" data-start="70.08" data-duration="1.37" data-track-index="0">
+        <span class="cap-pill">Techfest Campus to Cloud</span>
+      </div>
+      <div id="cap-44" class="clip cap-slot" data-start="71.48" data-duration="0.69" data-track-index="0">
+        <span class="cap-pill">hackathon</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const groups = [{"id":"cap-1","start":0.26,"end":1.82,"dur":1.56},{"id":"cap-2","start":1.85,"end":3.31,"dur":1.46},{"id":"cap-3","start":3.34,"end":4.69,"dur":1.35},{"id":"cap-4","start":4.72,"end":7.12,"dur":2.4},{"id":"cap-5","start":7.15,"end":8.7,"dur":1.55},{"id":"cap-6","start":8.73,"end":10.42,"dur":1.69},{"id":"cap-7","start":10.45,"end":11.25,"dur":0.8},{"id":"cap-8","start":12.08,"end":13.89,"dur":1.81},{"id":"cap-9","start":13.92,"end":15.44,"dur":1.52},{"id":"cap-10","start":15.47,"end":16.89,"dur":1.42},{"id":"cap-11","start":16.92,"end":18.65,"dur":1.73},{"id":"cap-12","start":18.68,"end":20.45,"dur":1.77},{"id":"cap-13","start":20.48,"end":21.12,"dur":0.64},{"id":"cap-14","start":21.95,"end":23.04,"dur":1.09},{"id":"cap-15","start":23.07,"end":25.25,"dur":2.18},{"id":"cap-16","start":25.28,"end":26.77,"dur":1.49},{"id":"cap-17","start":26.8,"end":29.29,"dur":2.49},{"id":"cap-18","start":29.32,"end":31.45,"dur":2.13},{"id":"cap-19","start":31.48,"end":32.75,"dur":1.27},{"id":"cap-20","start":33.65,"end":35.32,"dur":1.67},{"id":"cap-21","start":35.35,"end":36.8,"dur":1.45},{"id":"cap-22","start":36.83,"end":38.64,"dur":1.81},{"id":"cap-23","start":38.67,"end":39.6,"dur":0.93},{"id":"cap-24","start":39.63,"end":41.15,"dur":1.52},{"id":"cap-25","start":41.18,"end":42.32,"dur":1.14},{"id":"cap-26","start":42.35,"end":43.92,"dur":1.57},{"id":"cap-27","start":44.93,"end":46.5,"dur":1.57},{"id":"cap-28","start":46.53,"end":48.23,"dur":1.7},{"id":"cap-29","start":48.26,"end":49.19,"dur":0.93},{"id":"cap-30","start":49.22,"end":50.73,"dur":1.51},{"id":"cap-31","start":50.76,"end":52.47,"dur":1.71},{"id":"cap-32","start":52.5,"end":53.93,"dur":1.43},{"id":"cap-33","start":53.96,"end":55.43,"dur":1.47},{"id":"cap-34","start":55.46,"end":56.16,"dur":0.7},{"id":"cap-35","start":57.17,"end":58.93,"dur":1.76},{"id":"cap-36","start":58.96,"end":60.59,"dur":1.63},{"id":"cap-37","start":60.62,"end":62.31,"dur":1.69},{"id":"cap-38","start":62.34,"end":63.65,"dur":1.31},{"id":"cap-39","start":63.68,"end":64.37,"dur":0.69},{"id":"cap-40","start":65.19,"end":67.2,"dur":2.01},{"id":"cap-41","start":67.23,"end":68.74,"dur":1.51},{"id":"cap-42","start":68.77,"end":70.05,"dur":1.28},{"id":"cap-43","start":70.08,"end":71.45,"dur":1.37},{"id":"cap-44","start":71.48,"end":72.17,"dur":0.69}];
+    const tl = gsap.timeline({ paused: true });
+    for (const g of groups) {
+      const pill = "#" + g.id + " .cap-pill";
+      const fade = Math.min(0.12, +(g.dur * 0.25).toFixed(3));
+      const exitAt = +Math.max(g.start + fade, g.end - fade).toFixed(3);
+      tl.set(pill, { opacity: 0, visibility: "visible", y: 8 }, g.start);
+      tl.to(pill, { opacity: 1, y: 0, duration: fade, ease: "power2.out" }, g.start);
+      tl.to(pill, { opacity: 0, duration: fade, ease: "power2.in" }, exitAt);
+      tl.set(pill, { opacity: 0, visibility: "hidden" }, g.end);
+    }
+    window.__timelines["captions"] = tl;
+    tl.seek(0);
+  </script>
+</template>

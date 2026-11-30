@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SCENARIOS } from './data/scenarios.js';
 import { useVoiceSession } from './audio/useVoiceSession.js';
+import {
+  getOrCreateGuestUserId,
+  loadAwsRuntimeConfig,
+  loadStoredCognitoSession,
+} from './aws/awsSession.js';
 import { ApiKeyPanel, getCaptureModeLabel } from './components/ApiKeyPanel.jsx';
 import { ScenarioSetup } from './components/ScenarioSetup.jsx';
 import { BlindCapture } from './components/BlindCapture.jsx';
@@ -8,36 +13,34 @@ import { FluencyMirror } from './components/FluencyMirror.jsx';
 import { RespeakComparison } from './components/RespeakComparison.jsx';
 import { CrutchMemoryBar } from './components/CrutchMemoryBar.jsx';
 import { OnboardingGuide } from './components/OnboardingGuide.jsx';
+import { CohortDashboard } from './components/CohortDashboard.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 
-const SETTINGS_STORAGE_KEY = 'fm_byok_settings_v1';
+const SETTINGS_STORAGE_KEY = 'fm_aws_settings_v2';
 const MEMORY_STORAGE_KEY = 'fm_crutch_memory_v1';
 const ROLE_PROFILE_STORAGE_KEY = 'fm_role_profile_v1';
 const ONBOARDING_STORAGE_KEY = 'fm_onboarding_dismissed_v1';
 
-const DEMO_JOB_TEXT = `Product Engineer (Full Stack & Voice AI)
-ClarionVoice Labs · Bengaluru, India (Direct US Engineering Collaboration)
+const DEMO_JOB_TEXT = `Cloud & Full-Stack Software Engineer (Campus Hire)
+BharatScale Cloud Systems · Bengaluru, India (US Engineering Collaboration)
 Responsibilities:
-- Build responsive React and Tailwind CSS interfaces for real-time audio capture and waveform scrubbing.
-- Architect 16 kHz mono PCM browser pipelines using Web Audio AudioWorklet with quiet-room mic gain and >1.2s silence detection.
-- Integrate Wispr Flow (WebSocket streaming + REST fallback) with custom dictionary_context injection for technical vocabulary.
-- Pair deterministic audio telemetry with BYOK Google Gemini / OpenAI coaching and offline local rule-based fallbacks in Node.js/Express and Docker.
-- Deliver concise, <5s Time-to-Point spoken project demos and blocker updates in daily 15-minute US standups.`;
+- Build responsive React and Tailwind CSS interfaces for real-time voice capture and waveform scrubbing.
+- Architect 16 kHz mono PCM browser pipelines streaming to Amazon Transcribe Streaming via Cognito STS credentials.
+- Build serverless Node.js 22 APIs on AWS Lambda and API Gateway backed by Amazon DynamoDB and Amazon S3.
+- Integrate Amazon Bedrock (Nova 2 Lite / Nova Micro) and Amazon Polly (Kajal Neural) for low-latency spoken coaching.
+- Deliver concise, <5s Time-to-Point project demos and blocker updates in daily standups.`;
 
-const DEMO_RESUME_TEXT = `Adit Singh — Creator of Fluency Mirror (Team Lotux, Scaler x Wispr Flow Hackathon)
-Live Production App: fluencymirror.onrender.com | GitHub: haapuchu/fluencymirror
-Featured Product — Fluency Mirror (React, Tailwind CSS, Node.js, Wispr Flow, Gemini API, Docker):
-- Built a voice-first spoken clarity coach helping Indian college graduates and early-career engineers eliminate >1.2s mid-sentence freezes, Hinglish filler crutches (matlab, toh, basically), and slow preambles during live interviews.
-- Engineered a 16 kHz mono PCM AudioWorklet pipeline with Hostel Whisper Mode (3.2x gain boost) for shared hostel practice and clickable 64-bar waveform scrubbing.
-- Integrated Wispr Flow Desktop + WebSocket streaming with REST fallback and dynamic dictionary_context keyword injection from PDF resumes (pdf-parse) and job descriptions.
-- Built BYOK Google Gemini / OpenAI diagnostics (Time-to-Point, 3 Anchor Beats, AI Follow-Up Probes) backed by a zero-key deterministic offline analyzer inside a single Docker container.`;
+const DEMO_RESUME_TEXT = `Adit Singh — Creator of Fluency Mirror (Team Lotux, Techfest Campus to Cloud)
+Architecture — 100% AWS Serverless (CloudFront, S3, API Gateway, Lambda, Cognito, Transcribe, Bedrock, Polly, DynamoDB):
+- Built a voice-first spoken clarity coach helping Indian college graduates eliminate >1.2s mid-sentence freezes, Hinglish filler crutches (matlab, toh, basically), and slow preambles during campus placement interviews.
+- Engineered a 16 kHz mono PCM AudioWorklet pipeline with Hostel Whisper Mode (3.2x gain boost) streaming to Amazon Transcribe Streaming with Custom Vocabulary and exact word-level timestamps.
+- Integrated Amazon Bedrock (Nova 2 Lite / Nova Micro) for evidence-grounded Anchor Beats and follow-up probes, Amazon Polly (Kajal Neural) for pacing playback, and Amazon DynamoDB + S3 for Cohort Readiness tracking.`;
 
 const DEFAULT_SETTINGS = {
-  captureMode: 'wispr_desktop',
-  llmProvider: 'gemini',
-  geminiKey: '',
-  openaiKey: '',
-  wisprKey: '',
+  captureMode: 'transcribe_en_in',
+  bedrockModel: 'nova-2-lite',
+  pollyVoice: 'Kajal',
+  cohortCode: 'CAMPUS-DEMO-2026',
 };
 
 const DEFAULT_ROLE_PROFILE = {
@@ -46,6 +49,7 @@ const DEFAULT_ROLE_PROFILE = {
   resumeText: '',
   contextSummary: '',
   dictionaryContext: [],
+  transcribeVocab: null,
   customQuestions: [],
 };
 
@@ -58,9 +62,17 @@ function loadJsonStorage(key, fallback) {
   }
 }
 
+function getBedrockShortLabel(model = 'nova-2-lite') {
+  if (model === 'nova-micro') return 'Bedrock · Nova Micro';
+  if (model === 'nova-lite') return 'Bedrock · Nova Lite';
+  if (model === 'local') return 'Local Rules Engine';
+  return 'Bedrock · Nova 2 Lite';
+}
+
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname || '/');
-  const isAppRoute = pathname.startsWith('/app');
+  const isCohortRoute = pathname.startsWith('/cohort');
+  const isAppRoute = pathname.startsWith('/app') || isCohortRoute;
 
   useEffect(() => {
     const onPopState = () => setPathname(window.location.pathname || '/');
@@ -76,8 +88,7 @@ export default function App() {
     document.querySelectorAll('[data-landing-css]').forEach((el) => {
       el.disabled = isAppRoute;
     });
-    document.querySelectorAll('link[rel="stylesheet"]:not([data-landing-css])').forEach((el) => {
-      if (el.href && el.href.includes('fonts.googleapis.com')) return;
+    document.querySelectorAll('link[rel="stylesheet"]:not([data-landing-css]):not([data-shared-fonts])').forEach((el) => {
       el.disabled = !isAppRoute;
     });
   }, [isAppRoute]);
@@ -91,36 +102,45 @@ export default function App() {
   }, []);
 
   if (!isAppRoute) {
-    return <LandingPage onNavigateApp={() => navigateTo('/app')} />;
+    return (
+      <LandingPage
+        onNavigateApp={() => navigateTo('/app')}
+        onNavigateCohort={() => navigateTo('/cohort')}
+      />
+    );
   }
 
-  return <ProductWorkspace onBackToLanding={() => navigateTo('/')} />;
+  return (
+    <ProductWorkspace
+      initialTab={isCohortRoute ? 'cohort' : 'practice'}
+      onNavigatePath={navigateTo}
+      onBackToLanding={() => navigateTo('/')}
+    />
+  );
 }
 
-function ProductWorkspace({ onBackToLanding }) {
+function ProductWorkspace({ initialTab = 'practice', onNavigatePath, onBackToLanding }) {
   const [settings, setSettings] = useState(() => loadJsonStorage(SETTINGS_STORAGE_KEY, DEFAULT_SETTINGS));
   const [crutchMemory, setCrutchMemory] = useState(() =>
     loadJsonStorage(MEMORY_STORAGE_KEY, { sessionsCompleted: 0, topCrutches: {} })
   );
 
-  const initialRoleProfile = (() => {
-    const primary = loadJsonStorage(ROLE_PROFILE_STORAGE_KEY, DEFAULT_ROLE_PROFILE);
-    if (!primary.jobUrl && !primary.jobText && !primary.resumeText) {
-      const legacy = loadJsonStorage('fm_role_resume_context_v1', { resumeText: '', jobUrl: '', jobText: '' });
-      if (legacy.resumeText || legacy.jobUrl || legacy.jobText) {
-        return { ...DEFAULT_ROLE_PROFILE, ...legacy };
-      }
-    }
-    return primary;
-  })();
-
+  const initialRoleProfile = loadJsonStorage(ROLE_PROFILE_STORAGE_KEY, DEFAULT_ROLE_PROFILE);
   const initialCustomQuestions = Array.isArray(initialRoleProfile.customQuestions)
     ? initialRoleProfile.customQuestions.map((q) => ({ ...q, isTailored: true }))
     : [];
 
-  const [envKeys, setEnvKeys] = useState({ gemini: false, openai: false, wispr: false });
-  const [showKeyPanel, setShowKeyPanel] = useState(false);
-  const [settingsFocusTarget, setSettingsFocusTarget] = useState('capture-mode');
+  const [awsStatus, setAwsStatus] = useState(null);
+  const [awsConfig, setAwsConfig] = useState(null);
+  const [cognitoSession, setCognitoSession] = useState(() => loadStoredCognitoSession());
+  const [recentSessions, setRecentSessions] = useState([]);
+  const [workspaceTab, setWorkspaceTab] = useState(initialTab);
+
+  useEffect(() => {
+    setWorkspaceTab(initialTab);
+  }, [initialTab]);
+
+  const [showSettingsPanel, setShowSettingsPanel] = useState(false);
   const [showGuide, setShowGuide] = useState(() => {
     try {
       return localStorage.getItem(ONBOARDING_STORAGE_KEY) !== 'true';
@@ -148,6 +168,7 @@ function ProductWorkspace({ onBackToLanding }) {
   const [dictionaryContext, setDictionaryContext] = useState(
     Array.isArray(initialRoleProfile.dictionaryContext) ? initialRoleProfile.dictionaryContext : []
   );
+  const [transcribeVocab, setTranscribeVocab] = useState(initialRoleProfile.transcribeVocab || null);
 
   const [attemptNumber, setAttemptNumber] = useState(1);
   const [dictatedText, setDictatedText] = useState('');
@@ -163,15 +184,72 @@ function ProductWorkspace({ onBackToLanding }) {
   const stopInFlightRef = useRef(false);
   const analysisRunIdRef = useRef(0);
 
+  const activeUserId = cognitoSession?.sub || getOrCreateGuestUserId();
+
   useEffect(() => {
+    loadAwsRuntimeConfig().then((cfg) => setAwsConfig(cfg)).catch(() => {});
     fetch('/api/health')
       .then((r) => r.json())
-      .then((data) => { if (data?.envKeys) setEnvKeys(data.envKeys); })
-      .catch(() => { });
+      .then((data) => setAwsStatus(data))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
-    try { localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings)); } catch { }
+    if (!awsConfig?.ddbConfigured) return;
+    fetch(`/api/sessions?userId=${encodeURIComponent(activeUserId)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.memory && data.memory.sessionsCompleted > 0) {
+          setCrutchMemory(data.memory);
+          try {
+            localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(data.memory));
+          } catch {}
+        }
+        if (Array.isArray(data?.sessions)) {
+          setRecentSessions(data.sessions);
+        }
+      })
+      .catch(() => {});
+  }, [activeUserId, awsConfig?.ddbConfigured]);
+
+  // Poll Transcribe Custom Vocabulary status until READY when newly created
+  useEffect(() => {
+    if (!transcribeVocab?.vocabularyName || transcribeVocab.status !== 'PENDING') return;
+    let cancelled = false;
+    let attempts = 0;
+
+    const timer = setInterval(async () => {
+      attempts += 1;
+      if (attempts > 10 || cancelled) {
+        clearInterval(timer);
+        return;
+      }
+      try {
+        const res = await fetch('/api/transcribe/vocabulary', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ vocabularyName: transcribeVocab.vocabularyName }),
+        });
+        const data = await res.json();
+        if (!cancelled && data?.status && data.status !== 'PENDING') {
+          setTranscribeVocab((prev) => ({ ...prev, status: data.status }));
+          clearInterval(timer);
+        }
+      } catch {
+        // ignore transient poll failure
+      }
+    }, 5000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [transcribeVocab?.vocabularyName, transcribeVocab?.status]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    } catch {}
   }, [settings]);
 
   useEffect(() => {
@@ -185,11 +263,12 @@ function ProductWorkspace({ onBackToLanding }) {
           resumeText,
           contextSummary,
           dictionaryContext,
+          transcribeVocab,
           customQuestions,
         })
       );
-    } catch { }
-  }, [contextSummary, dictionaryContext, jobText, jobUrl, resumeText, scenarios]);
+    } catch {}
+  }, [contextSummary, dictionaryContext, jobText, jobUrl, resumeText, scenarios, transcribeVocab]);
 
   const recordMemory = useCallback((analysis) => {
     setCrutchMemory((prev) => {
@@ -200,29 +279,88 @@ function ProductWorkspace({ onBackToLanding }) {
         nextCounts[k] = (nextCounts[k] || 0) + 1;
       }
       const next = { sessionsCompleted: (prev.sessionsCompleted || 0) + 1, topCrutches: nextCounts };
-      try { localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(next)); } catch { }
+      try {
+        localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
       return next;
     });
   }, []);
 
+  const persistToAws = useCallback(
+    async ({ analysis, targetAttempt, activeScenario, audioBlob, baselineAttempt1 }) => {
+      let audioS3Key = '';
+      if (awsConfig?.s3Configured && audioBlob) {
+        try {
+          const presignRes = await fetch('/api/sessions/upload-url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: activeUserId, contentType: 'audio/wav' }),
+          });
+          const presign = await presignRes.json();
+          if (presignRes.ok && presign.uploadUrl && presign.audioS3Key) {
+            const putRes = await fetch(presign.uploadUrl, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'audio/wav' },
+              body: audioBlob,
+            });
+            if (putRes.ok) audioS3Key = presign.audioS3Key;
+          }
+        } catch {
+          // non-blocking: playback still works from local Blob URL
+        }
+      }
+
+      if (awsConfig?.ddbConfigured) {
+        try {
+          const saveRes = await fetch('/api/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: activeUserId,
+              cohortCode: settings.cohortCode,
+              attemptNumber: targetAttempt,
+              scenario: activeScenario,
+              analysis,
+              audioS3Key,
+              attempt1Baseline: baselineAttempt1,
+            }),
+          });
+          const saved = await saveRes.json();
+          if (saveRes.ok && saved?.memory) {
+            setCrutchMemory(saved.memory);
+          }
+        } catch {
+          // non-blocking
+        }
+      }
+    },
+    [activeUserId, awsConfig?.ddbConfigured, awsConfig?.s3Configured, settings.cohortCode]
+  );
+
   const runAnalysis = useCallback(
-    async ({ rawTranscript, cleanedTranscript, durationSec, silenceFreezes, targetAttempt, overrideScenario }) => {
+    async ({
+      rawTranscript,
+      cleanedTranscript,
+      durationSec,
+      silenceFreezes,
+      wordTimings = [],
+      audioBlob = null,
+      targetAttempt,
+      overrideScenario,
+      skipAwsSave = false,
+    }) => {
       const activeScenario = overrideScenario || selectedScenario;
       const runId = analysisRunIdRef.current + 1;
       analysisRunIdRef.current = runId;
       const startedAt = Date.now();
-      const MIN_ANALYSIS_MS = 1900;
+      const MIN_ANALYSIS_MS = 1600;
       setAnalyzing(true);
       setErrorBanner('');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       try {
-        const headers = { 'Content-Type': 'application/json' };
-        if (settings.llmProvider === 'openai' && settings.openaiKey) headers['x-openai-key'] = settings.openaiKey;
-        if (settings.llmProvider === 'gemini' && settings.geminiKey) headers['x-gemini-key'] = settings.geminiKey;
-
         const res = await fetch('/api/analyze', {
           method: 'POST',
-          headers,
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             prompt: activeScenario?.prompt,
             category: activeScenario?.category,
@@ -231,11 +369,12 @@ function ProductWorkspace({ onBackToLanding }) {
             cleanedTranscript,
             durationSec,
             silenceFreezes,
+            wordTimings,
             dictionaryContext,
             resumeContextText: resumeText,
             jobContextText: jobText,
             jobUrl,
-            llmProvider: settings.llmProvider,
+            bedrockModel: settings.bedrockModel,
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -248,10 +387,25 @@ function ProductWorkspace({ onBackToLanding }) {
         }
         if (analysisRunIdRef.current !== runId) return;
 
-        if (targetAttempt === 1) { setAttempt1Analysis(data); setAttempt2Analysis(null); }
-        else { setAttempt2Analysis(data); }
+        const baseline = targetAttempt === 2 ? attempt1Analysis : null;
+        if (targetAttempt === 1) {
+          setAttempt1Analysis(data);
+          setAttempt2Analysis(null);
+        } else {
+          setAttempt2Analysis(data);
+        }
         recordMemory(data);
         setStep('mirror');
+
+        if (!skipAwsSave) {
+          persistToAws({
+            analysis: data,
+            targetAttempt,
+            activeScenario,
+            audioBlob,
+            baselineAttempt1: baseline,
+          });
+        }
       } catch (err) {
         if (analysisRunIdRef.current !== runId) return;
         setErrorBanner(err.message || 'Unable to analyze transcript.');
@@ -261,7 +415,17 @@ function ProductWorkspace({ onBackToLanding }) {
         }
       }
     },
-    [dictionaryContext, jobText, jobUrl, recordMemory, resumeText, selectedScenario, settings]
+    [
+      attempt1Analysis,
+      dictionaryContext,
+      jobText,
+      jobUrl,
+      persistToAws,
+      recordMemory,
+      resumeText,
+      selectedScenario,
+      settings.bedrockModel,
+    ]
   );
 
   const handleStopAndAnalyze = useCallback(async () => {
@@ -270,17 +434,21 @@ function ProductWorkspace({ onBackToLanding }) {
     try {
       setIsSampleSession(false);
       const result = await voice.stopRecording({
-        manualDictatedText: settings.captureMode === 'wispr_desktop' ? dictatedText : '',
+        manualDictatedText: dictatedText,
       });
       await runAnalysis({
         rawTranscript: result.rawTranscript,
         cleanedTranscript: result.cleanedTranscript,
         durationSec: result.durationSec,
         silenceFreezes: result.silenceFreezes,
+        wordTimings: result.wordTimings,
+        audioBlob: result.audioBlob,
         targetAttempt: attemptNumber,
       });
-    } finally { stopInFlightRef.current = false; }
-  }, [attemptNumber, dictatedText, runAnalysis, settings.captureMode, voice]);
+    } finally {
+      stopInFlightRef.current = false;
+    }
+  }, [attemptNumber, dictatedText, runAnalysis, voice]);
 
   const beginCapture = useCallback(
     async (nextAttempt, customScenario) => {
@@ -290,18 +458,31 @@ function ProductWorkspace({ onBackToLanding }) {
       setErrorBanner('');
       setAttemptNumber(nextAttempt);
       setDictatedText('');
+      setWorkspaceTab('practice');
       setStep('capture');
       await voice.startRecording({
         captureMode: settings.captureMode,
         whisperMode,
         targetSec: targetScenario?.targetSec || 45,
-        language: ['en', languageCode],
-        dictionaryContext,
-        wisprApiKey: settings.wisprKey,
-        onAutoTimerEnd: () => { handleStopAndAnalyze(); },
+        languageCode,
+        vocabularyName: transcribeVocab?.vocabularyName || '',
+        vocabularyReady: transcribeVocab?.status === 'READY',
+        cognitoSession,
+        onAutoTimerEnd: () => {
+          handleStopAndAnalyze();
+        },
       });
     },
-    [dictionaryContext, handleStopAndAnalyze, languageCode, selectedScenario, settings, voice, whisperMode]
+    [
+      cognitoSession,
+      handleStopAndAnalyze,
+      languageCode,
+      selectedScenario,
+      settings.captureMode,
+      transcribeVocab,
+      voice,
+      whisperMode,
+    ]
   );
 
   const handleFetchJobUrl = async () => {
@@ -338,21 +519,18 @@ function ProductWorkspace({ onBackToLanding }) {
     setContextLoading(true);
     setErrorBanner('');
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (settings.llmProvider === 'openai' && settings.openaiKey) headers['x-openai-key'] = settings.openaiKey;
-      if (settings.llmProvider === 'gemini' && settings.geminiKey) headers['x-gemini-key'] = settings.geminiKey;
-
-      const resolvedResumeText = pdfBase64 ? '' : (textArg !== undefined ? textArg : resumeText);
+      const resolvedResumeText = pdfBase64 ? '' : textArg !== undefined ? textArg : resumeText;
 
       const res = await fetch('/api/resume-context', {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           resumeText: resolvedResumeText,
           pdfBase64,
           jobText: jobArg !== undefined ? jobArg : jobText,
           jobUrl: urlArg !== undefined ? urlArg : jobUrl,
-          llmProvider: settings.llmProvider,
+          bedrockModel: settings.bedrockModel,
+          syncVocabulary: true,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -361,10 +539,14 @@ function ProductWorkspace({ onBackToLanding }) {
         setResumeText(data.extractedResumeText);
       }
       setDictionaryContext(data.dictionaryContext || []);
+      if (data.transcribeVocab) {
+        setTranscribeVocab(data.transcribeVocab);
+      }
+      const engineBadge = data.extractionEngine === 'amazon-textract' ? ' · OCR via Amazon Textract' : '';
       setContextSummary(
-        data.llmWarning
-          ? `${data.summary || 'Context synced.'} (${data.llmWarning})`
-          : data.summary || 'Context synced.'
+        data.awsWarning
+          ? `${data.summary || 'Context synced.'}${engineBadge} (${data.awsWarning})`
+          : `${data.summary || 'Context synced.'}${engineBadge}`
       );
       if (Array.isArray(data.customQuestions) && data.customQuestions.length > 0) {
         const tailoredDrills = data.customQuestions.map((q) => ({ ...q, isTailored: true }));
@@ -372,8 +554,11 @@ function ProductWorkspace({ onBackToLanding }) {
         setSelectedScenario(tailoredDrills[0]);
         setActiveFilter('Tailored');
       }
-    } catch (err) { setErrorBanner(err.message); }
-    finally { setContextLoading(false); }
+    } catch (err) {
+      setErrorBanner(err.message);
+    } finally {
+      setContextLoading(false);
+    }
   };
 
   const handleClearProfile = () => {
@@ -384,13 +569,13 @@ function ProductWorkspace({ onBackToLanding }) {
     setJobFetchSuccess('');
     setContextSummary('');
     setDictionaryContext([]);
+    setTranscribeVocab(null);
     setScenarios(SCENARIOS);
     setSelectedScenario(SCENARIOS[0]);
     if (activeFilter === 'Tailored') setActiveFilter('All');
     try {
       localStorage.removeItem(ROLE_PROFILE_STORAGE_KEY);
-      localStorage.removeItem('fm_role_resume_context_v1');
-    } catch { }
+    } catch {}
   };
 
   const handleRunSampleDemo = async () => {
@@ -405,8 +590,12 @@ function ProductWorkspace({ onBackToLanding }) {
     if (!selectedScenario) return;
     setIsSampleSession(true);
     setAttemptNumber(1);
-    const sampleRaw = selectedScenario.sampleRaw || 'So basically matlab I built this project using React and Node and actually it reduced manual effort by 50 percent.';
-    const sampleClean = selectedScenario.sampleClean || 'I built this project using React and Node, reducing manual effort by 50 percent.';
+    const sampleRaw =
+      selectedScenario.sampleRaw ||
+      'So basically matlab I built this project using React and Lambda and actually it reduced manual effort by 50 percent.';
+    const sampleClean =
+      selectedScenario.sampleClean ||
+      'I built this project using React and AWS Lambda, reducing manual effort by 50 percent.';
     voice.setRawTranscript(sampleRaw);
     voice.setCleanedTranscript(sampleClean);
     await runAnalysis({
@@ -415,6 +604,7 @@ function ProductWorkspace({ onBackToLanding }) {
       durationSec: 26,
       silenceFreezes: [{ startSec: 11.2, durationSec: 1.5 }],
       targetAttempt: 1,
+      skipAwsSave: true,
     });
   };
 
@@ -434,7 +624,7 @@ function ProductWorkspace({ onBackToLanding }) {
     setShowGuide(false);
     try {
       localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
-    } catch { }
+    } catch {}
   };
 
   const handleLoadDemoProfile = async () => {
@@ -454,22 +644,12 @@ function ProductWorkspace({ onBackToLanding }) {
     });
   }, []);
 
-  const openCaptureSettings = useCallback((focusTarget = 'capture-mode') => {
-    setSettingsFocusTarget(focusTarget);
-    setShowKeyPanel(true);
+  const openAwsSettings = useCallback(() => {
+    setShowSettingsPanel(true);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const panel = document.getElementById('fm-capture-settings');
-        if (panel) {
-          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-        const targetId = focusTarget === 'llm-key' ? 'fm-llm-key-input' : 'fm-capture-mode-select';
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.focus({ preventScroll: true });
-        }
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
   }, []);
@@ -479,25 +659,19 @@ function ProductWorkspace({ onBackToLanding }) {
     if (step === 'capture' || voice.status === 'recording') {
       try {
         await voice.stopRecording();
-      } catch { }
+      } catch {}
     }
     setAnalyzing(false);
     setErrorBanner('');
     setStep('setup');
+    setWorkspaceTab('practice');
+    onNavigatePath('/app');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [step, voice]);
+  }, [onNavigatePath, step, voice]);
 
-  const hasLlmKey =
-    settings.llmProvider === 'openai'
-      ? Boolean(settings.openaiKey || envKeys.openai)
-      : Boolean(settings.geminiKey || envKeys.gemini);
-  const hasBrowserLlmKey =
-    settings.llmProvider === 'openai' ? Boolean(settings.openaiKey?.trim()) : Boolean(settings.geminiKey?.trim());
-  const hasWisprApiKey = Boolean(settings.wisprKey || envKeys.wispr);
-  const captureModeLabel = getCaptureModeLabel(settings.captureMode, hasWisprApiKey);
-  const llmStatusLabel = hasLlmKey
-    ? `${settings.llmProvider === 'openai' ? 'OpenAI' : 'Gemini'} ${hasBrowserLlmKey ? 'BYOK Active' : 'Active'}`
-    : 'BYOK · Add LLM Key';
+  const hasCognitoIdentity = Boolean(awsConfig?.identityPoolId);
+  const captureModeLabel = getCaptureModeLabel(settings.captureMode, hasCognitoIdentity);
+  const bedrockLabel = getBedrockShortLabel(settings.bedrockModel);
 
   const currentAnalysis = attemptNumber === 2 ? attempt2Analysis : attempt1Analysis;
   const hasRoleContext = Boolean(resumeText.trim() || jobText.trim());
@@ -537,15 +711,17 @@ function ProductWorkspace({ onBackToLanding }) {
   }, [profileRequiredModal]);
 
   const analysisSteps = [
-    'Scanning 16 kHz audio & silence freezes (>1.2s)',
-    'Mapping Hinglish fillers & Time-to-Point',
-    hasRoleContext ? 'Calibrating against Role Profile & Resume' : 'Building 3 Anchor Beats & tightened script',
+    'Scanning 16 kHz PCM audio & silence freezes (>1.2s)',
+    'Aligning Amazon Transcribe word timestamps & Hinglish fillers',
+    hasRoleContext
+      ? 'Running Amazon Bedrock Nova against Role Profile & Resume'
+      : 'Generating 3 Anchor Beats & 30s script via Amazon Bedrock Nova',
   ];
 
   return (
     <div className="fm-app">
       <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7">
-        {/* Product Header + Single Consolidated Status Pill */}
+        {/* Product Header + Navigation Tabs + Single AWS Status Pill */}
         <header className="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 pb-3 sm:pb-4 border-b border-zinc-200/80">
           <div>
             <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-500">
@@ -585,23 +761,57 @@ function ProductWorkspace({ onBackToLanding }) {
                 </a>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 leading-none">
-              Fluency Mirror
-            </h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 leading-none">
+                Fluency Mirror
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white border border-zinc-200 text-zinc-700">
+                <img src="/assets/icons/aws.svg" alt="AWS" width="18" height="11" />
+                Campus to Cloud
+              </span>
+            </div>
             <p className="text-xs sm:text-sm text-zinc-500 mt-1">
               Think clearly. Speak precisely.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto sm:shrink-0">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">
+            <div className="inline-flex rounded-full border border-zinc-200 bg-white p-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceTab('practice');
+                  onNavigatePath('/app');
+                }}
+                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  workspaceTab === 'practice' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                Practice Drills
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceTab('cohort');
+                  onNavigatePath('/cohort');
+                }}
+                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  workspaceTab === 'cohort' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                Placement Cohort
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setShowGuide((v) => !v)}
               aria-expanded={showGuide}
-              className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-colors shrink-0 ${showGuide
-                ? 'border-blue-300 bg-blue-50 text-blue-700'
-                : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
-                }`}
+              className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-colors shrink-0 ${
+                showGuide
+                  ? 'border-blue-300 bg-blue-50 text-blue-700'
+                  : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
+              }`}
               title="Toggle Onboarding & Judge Walkthrough"
             >
               {showGuide ? 'Hide Guide' : '? How it works'}
@@ -609,209 +819,219 @@ function ProductWorkspace({ onBackToLanding }) {
 
             <button
               type="button"
-              onClick={() => {
-                if (showKeyPanel) setShowKeyPanel(false);
-                else openCaptureSettings(hasLlmKey ? 'capture-mode' : 'llm-key');
-              }}
-              className={`status-pill flex-1 sm:flex-none justify-between sm:justify-start min-w-0 ${!hasLlmKey ? 'border-amber-300/90 hover:border-amber-400' : ''}`}
-              aria-expanded={showKeyPanel}
-              title={
-                hasLlmKey
-                  ? 'Open Capture & Model Settings'
-                  : 'BYOK Architecture: Click to paste your Gemini or OpenAI API key (runs local rules offline until added)'
-              }
+              onClick={() => (showSettingsPanel ? setShowSettingsPanel(false) : openAwsSettings())}
+              className="status-pill flex-1 sm:flex-none justify-between sm:justify-start min-w-0"
+              aria-expanded={showSettingsPanel}
+              title="Open AWS Engine & Cohort Settings"
             >
-              <span className={`status-dot ${hasLlmKey ? 'active' : 'fallback'}`} />
-              <span className="truncate">{captureModeLabel} · {llmStatusLabel}</span>
-              <span className="text-zinc-400 text-[11px] shrink-0">{showKeyPanel ? '▴' : '▾'}</span>
+              <span className={`status-dot ${hasCognitoIdentity ? 'active' : 'fallback'}`} />
+              <span className="truncate">{captureModeLabel} · {bedrockLabel}</span>
+              <span className="text-zinc-400 text-[11px] shrink-0">{showSettingsPanel ? '▴' : '▾'}</span>
             </button>
           </div>
         </header>
 
         <ApiKeyPanel
-          isOpen={showKeyPanel}
-          onClose={() => setShowKeyPanel(false)}
+          isOpen={showSettingsPanel}
+          onClose={() => setShowSettingsPanel(false)}
           settings={settings}
           onChange={setSettings}
-          envKeys={envKeys}
-          focusTarget={settingsFocusTarget}
+          awsStatus={awsStatus}
+          awsConfig={awsConfig}
+          cognitoSession={cognitoSession}
+          onChangeCognitoSession={setCognitoSession}
         />
 
-        <OnboardingGuide
-          isOpen={showGuide && !analyzing}
-          onDismiss={handleDismissGuide}
-          onRunSampleDemo={handleRunSampleDemo}
-          onLoadDemoProfile={handleLoadDemoProfile}
-          analyzing={analyzing}
-          contextLoading={contextLoading}
-          hasRoleContext={hasRoleContext}
-          hasLlmKey={hasLlmKey}
-          onOpenLlmSettings={() => openCaptureSettings('llm-key')}
-        />
+        {workspaceTab === 'cohort' ? (
+          <CohortDashboard
+            cohortCode={settings.cohortCode}
+            onChangeCohortCode={(code) => setSettings((s) => ({ ...s, cohortCode: code }))}
+            recentUserSessions={recentSessions}
+          />
+        ) : (
+          <>
+            <OnboardingGuide
+              isOpen={showGuide && !analyzing && step === 'setup'}
+              onDismiss={handleDismissGuide}
+              onRunSampleDemo={handleRunSampleDemo}
+              onLoadDemoProfile={handleLoadDemoProfile}
+              analyzing={analyzing}
+              contextLoading={contextLoading}
+              hasRoleContext={hasRoleContext}
+              bedrockLabel={bedrockLabel}
+              onOpenAwsSettings={openAwsSettings}
+            />
 
-        <CrutchMemoryBar
-          memory={crutchMemory}
-          onReset={() => {
-            setCrutchMemory({ sessionsCompleted: 0, topCrutches: {} });
-            localStorage.removeItem(MEMORY_STORAGE_KEY);
-          }}
-        />
+            <CrutchMemoryBar
+              memory={crutchMemory}
+              onReset={() => {
+                setCrutchMemory({ sessionsCompleted: 0, topCrutches: {} });
+                localStorage.removeItem(MEMORY_STORAGE_KEY);
+              }}
+            />
 
-        {errorBanner && <div className="alert alert-error mb-5">{errorBanner}</div>}
+            {errorBanner && <div className="alert alert-error mb-5">{errorBanner}</div>}
 
-        {analyzing && (
-          <div className="max-w-2xl mx-auto">
-            <div className="card p-6 sm:p-8 space-y-5" role="status" aria-live="polite">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-50 border border-blue-200 text-blue-600 shrink-0">
-                    <svg className="w-5 h-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <circle className="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" />
-                      <path className="opacity-90" d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                  <div>
-                    <h2 className="text-base sm:text-lg font-semibold text-zinc-900 tracking-tight">
-                      Analyzing your speech…
-                    </h2>
-                    <p className="text-xs text-zinc-500 mt-0.5">
-                      {selectedScenario?.title || selectedScenario?.category || 'Practice Drill'} · Attempt {attemptNumber}
-                    </p>
+            {analyzing && (
+              <div className="max-w-2xl mx-auto">
+                <div className="card p-6 sm:p-8 space-y-5" role="status" aria-live="polite">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-50 border border-blue-200 text-blue-600 shrink-0">
+                        <svg className="w-5 h-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <circle className="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" />
+                          <path className="opacity-90" d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                        </svg>
+                      </span>
+                      <div>
+                        <h2 className="text-base sm:text-lg font-semibold text-zinc-900 tracking-tight">
+                          Analyzing your speech on AWS…
+                        </h2>
+                        <p className="text-xs text-zinc-500 mt-0.5">
+                          {selectedScenario?.title || selectedScenario?.category || 'Practice Drill'} · Attempt {attemptNumber}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled
+                      aria-busy="true"
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium opacity-90 cursor-wait"
+                    >
+                      <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle className="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" />
+                        <path className="opacity-90" d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                      </svg>
+                      <span>Analyzing Voice…</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-2 pt-1 border-t border-zinc-100">
+                    {analysisSteps.map((label, idx) => {
+                      const done = idx < analysisPhase;
+                      const active = idx === analysisPhase;
+                      return (
+                        <div
+                          key={label}
+                          className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border text-xs transition-colors ${
+                            active
+                              ? 'bg-blue-50/70 border-blue-200 text-zinc-900 font-medium'
+                              : done
+                                ? 'bg-zinc-50 border-zinc-200 text-zinc-700'
+                                : 'bg-white border-zinc-100 text-zinc-400'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            {done ? (
+                              <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px]">
+                                ✓
+                              </span>
+                            ) : active ? (
+                              <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse mx-[3px]" />
+                            ) : (
+                              <span className="w-2 h-2 rounded-full bg-zinc-300 mx-[4px]" />
+                            )}
+                            <span>{label}</span>
+                          </div>
+                          <span className="font-mono text-[11px]">
+                            {done ? 'Done' : active ? 'Running' : 'Queued'}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  disabled
-                  aria-busy="true"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium opacity-90 cursor-wait"
-                >
-                  <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle className="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" />
-                    <path className="opacity-90" d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                  </svg>
-                  <span>Analyzing Voice…</span>
-                </button>
               </div>
+            )}
 
-              <div className="space-y-2 pt-1 border-t border-zinc-100">
-                {analysisSteps.map((label, idx) => {
-                  const done = idx < analysisPhase;
-                  const active = idx === analysisPhase;
-                  return (
-                    <div
-                      key={label}
-                      className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border text-xs transition-colors ${active
-                        ? 'bg-blue-50/70 border-blue-200 text-zinc-900 font-medium'
-                        : done
-                          ? 'bg-zinc-50 border-zinc-200 text-zinc-700'
-                          : 'bg-white border-zinc-100 text-zinc-400'
-                        }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        {done ? (
-                          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px]">
-                            ✓
-                          </span>
-                        ) : active ? (
-                          <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse mx-[3px]" />
-                        ) : (
-                          <span className="w-2 h-2 rounded-full bg-zinc-300 mx-[4px]" />
-                        )}
-                        <span>{label}</span>
-                      </div>
-                      <span className="font-mono text-[11px]">
-                        {done ? 'Done' : active ? 'Running' : 'Queued'}
-                      </span>
-                    </div>
-                  );
-                })}
+            {!analyzing && step === 'setup' && (
+              <ScenarioSetup
+                scenarios={scenarios}
+                selectedScenario={selectedScenario}
+                onSelectScenario={setSelectedScenario}
+                activeFilter={activeFilter}
+                onChangeFilter={setActiveFilter}
+                whisperMode={whisperMode}
+                onToggleWhisperMode={setWhisperMode}
+                languageCode={languageCode}
+                onChangeLanguageCode={setLanguageCode}
+                captureModeLabel={captureModeLabel}
+                bedrockLabel={bedrockLabel}
+                transcribeVocab={transcribeVocab}
+                onOpenSettings={openAwsSettings}
+                dictionaryContext={dictionaryContext}
+                resumeText={resumeText}
+                onChangeResumeText={setResumeText}
+                jobUrl={jobUrl}
+                onChangeJobUrl={setJobUrl}
+                jobText={jobText}
+                onChangeJobText={setJobText}
+                onFetchJobUrl={handleFetchJobUrl}
+                jobFetching={jobFetching}
+                jobFetchError={jobFetchError}
+                jobFetchSuccess={jobFetchSuccess}
+                onExtractContext={handleExtractContext}
+                onLoadDemoProfile={handleLoadDemoProfile}
+                contextLoading={contextLoading}
+                contextSummary={contextSummary}
+                onClearProfile={handleClearProfile}
+                analyzing={analyzing}
+                onStartSpeaking={() => beginCapture(1)}
+                onRunSampleDemo={handleRunSampleDemo}
+                highlightProfile={highlightRoleProfile}
+              />
+            )}
+
+            {!analyzing && step === 'capture' && (
+              <div className="max-w-3xl mx-auto">
+                <BlindCapture
+                  scenario={selectedScenario}
+                  attemptNumber={attemptNumber}
+                  captureMode={settings.captureMode}
+                  whisperMode={whisperMode}
+                  status={voice.status}
+                  analyzing={analyzing}
+                  elapsedSec={voice.elapsedSec}
+                  volumeLevel={voice.volumeLevel}
+                  noiseWarning={voice.noiseWarning}
+                  liveNudge={voice.liveNudge}
+                  silenceFreezes={voice.silenceFreezes}
+                  dictatedText={dictatedText}
+                  onChangeDictatedText={setDictatedText}
+                  rawTranscript={voice.rawTranscript}
+                  captureError={voice.captureError}
+                  transcribeActive={voice.transcribeActive}
+                  onStopAndAnalyze={handleStopAndAnalyze}
+                  onCancel={async () => {
+                    await voice.stopRecording();
+                    setStep('setup');
+                  }}
+                />
               </div>
-            </div>
-          </div>
-        )}
+            )}
 
-        {!analyzing && step === 'setup' && (
-          <ScenarioSetup
-            scenarios={scenarios}
-            selectedScenario={selectedScenario}
-            onSelectScenario={setSelectedScenario}
-            activeFilter={activeFilter}
-            onChangeFilter={setActiveFilter}
-            whisperMode={whisperMode}
-            onToggleWhisperMode={setWhisperMode}
-            languageCode={languageCode}
-            onChangeLanguageCode={setLanguageCode}
-            captureModeLabel={captureModeLabel}
-            isWisprDesktop={settings.captureMode === 'wispr_desktop'}
-            hasLlmKey={hasLlmKey}
-            onOpenSettings={() => openCaptureSettings('capture-mode')}
-            onOpenLlmSettings={() => openCaptureSettings('llm-key')}
-            dictionaryContext={dictionaryContext}
-            resumeText={resumeText}
-            onChangeResumeText={setResumeText}
-            jobUrl={jobUrl}
-            onChangeJobUrl={setJobUrl}
-            jobText={jobText}
-            onChangeJobText={setJobText}
-            onFetchJobUrl={handleFetchJobUrl}
-            jobFetching={jobFetching}
-            jobFetchError={jobFetchError}
-            jobFetchSuccess={jobFetchSuccess}
-            onExtractContext={handleExtractContext}
-            onLoadDemoProfile={handleLoadDemoProfile}
-            contextLoading={contextLoading}
-            contextSummary={contextSummary}
-            onClearProfile={handleClearProfile}
-            analyzing={analyzing}
-            onStartSpeaking={() => beginCapture(1)}
-            onRunSampleDemo={handleRunSampleDemo}
-            highlightProfile={highlightRoleProfile}
-          />
-        )}
-
-        {!analyzing && step === 'capture' && (
-          <div className="max-w-3xl mx-auto">
-            <BlindCapture
-              scenario={selectedScenario}
-              attemptNumber={attemptNumber}
-              captureMode={settings.captureMode}
-              whisperMode={whisperMode}
-              status={voice.status}
-              analyzing={analyzing}
-              elapsedSec={voice.elapsedSec}
-              volumeLevel={voice.volumeLevel}
-              noiseWarning={voice.noiseWarning}
-              liveNudge={voice.liveNudge}
-              silenceFreezes={voice.silenceFreezes}
-              dictatedText={dictatedText}
-              onChangeDictatedText={setDictatedText}
-              rawTranscript={voice.rawTranscript}
-              captureError={voice.captureError}
-              onStopAndAnalyze={handleStopAndAnalyze}
-              onCancel={async () => { await voice.stopRecording(); setStep('setup'); }}
-            />
-          </div>
-        )}
-
-        {!analyzing && step === 'mirror' && currentAnalysis && (
-          <div>
-            {attemptNumber === 2 && <RespeakComparison attempt1={attempt1Analysis} attempt2={attempt2Analysis} />}
-            <FluencyMirror
-              scenario={selectedScenario}
-              attemptNumber={attemptNumber}
-              analysis={currentAnalysis}
-              rawTranscript={voice.rawTranscript}
-              cleanedTranscript={voice.cleanedTranscript}
-              audioUrl={isSampleSession ? '' : voice.audioUrl}
-              hasRoleContext={hasRoleContext}
-              onStartRespeak={() => beginCapture(2)}
-              onPracticeFollowUp={handlePracticeFollowUp}
-              onRetrySameAttempt={() => beginCapture(attemptNumber)}
-              onBackToSetup={handleBackToSetup}
-              onOpenLlmSettings={() => openCaptureSettings('llm-key')}
-            />
-          </div>
+            {!analyzing && step === 'mirror' && currentAnalysis && (
+              <div>
+                {attemptNumber === 2 && <RespeakComparison attempt1={attempt1Analysis} attempt2={attempt2Analysis} />}
+                <FluencyMirror
+                  scenario={selectedScenario}
+                  attemptNumber={attemptNumber}
+                  analysis={currentAnalysis}
+                  rawTranscript={voice.rawTranscript}
+                  cleanedTranscript={voice.cleanedTranscript}
+                  audioUrl={isSampleSession ? '' : voice.audioUrl}
+                  hasRoleContext={hasRoleContext}
+                  pollyVoice={settings.pollyVoice}
+                  onStartRespeak={() => beginCapture(2)}
+                  onPracticeFollowUp={handlePracticeFollowUp}
+                  onRetrySameAttempt={() => beginCapture(attemptNumber)}
+                  onBackToSetup={handleBackToSetup}
+                  onOpenAwsSettings={openAwsSettings}
+                />
+              </div>
+            )}
+          </>
         )}
       </main>
 

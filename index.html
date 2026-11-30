@@ -4,13 +4,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fluency Mirror</title>
+  <title>Fluency Mirror · Built on AWS</title>
   <meta name="description"
-    content="Practice 45-second placement, standup, and HR answers under Blind Capture with 16 kHz audio diagnostics, Hinglish crutch mapping, and role-tailored follow-ups." />
+    content="Practice 45-second placement, standup, and HR answers under Blind Capture on AWS with Amazon Transcribe Streaming, Amazon Bedrock Nova, Amazon Polly, and DynamoDB." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Fluency Mirror" />
+  <meta property="og:title" content="Fluency Mirror · Built on AWS" />
   <meta property="og:description"
-    content="45-second Blind Capture drills with Hinglish crutch detection, >1.2s freeze tracking, and evidence-only diagnostics." />
+    content="45-second Blind Capture drills on AWS with Amazon Transcribe word timestamps, Amazon Bedrock Nova coaching, Amazon Polly pacing, and DynamoDB cohort tracking." />
   <meta property="og:image" content="/assets/share.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -19,11 +19,7 @@
   <meta name="site-kind" content="software" />
   <meta name="page-type" content="software" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap"
-    rel="stylesheet" />
-
+  <link data-shared-fonts rel="stylesheet" href="/assets/fonts/fonts.css" />
   <link data-landing-css rel="stylesheet" href="/assets/system.css" />
   <link data-landing-css rel="stylesheet" href="/assets/ui/cards.css" />
   <link data-landing-css rel="stylesheet" href="/assets/motion/motion.css" />
@@ -51,13 +47,78 @@
       --p-inv-accent-ink: #0f172a;
       --p-inv-action: #f8fafc;
       --p-inv-action-ink: #0f172a;
-      --font-display: "Geist", system-ui, sans-serif;
-      --font-text: "Geist", system-ui, sans-serif;
+      --font-display: "Space Grotesk", "Geist", system-ui, sans-serif;
+      --font-text: "Geist", system-ui, -apple-system, sans-serif;
       --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-      --display-weight: 500;
-      --display-tracking: -0.035em;
-      --display-tracking-xl: -0.045em;
+      --display-weight: 600;
+      --display-tracking: -0.025em;
+      --display-tracking-xl: -0.032em;
       --ly-scale: 1;
+    }
+
+    /* Typography pairing & hierarchy refinements */
+    .nav__logo {
+      font-family: var(--font-display);
+      font-weight: 600;
+      letter-spacing: -0.022em;
+    }
+
+    .hero--split h1 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      letter-spacing: var(--display-tracking-xl);
+      line-height: 1.03;
+    }
+
+    .hero__kicker {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.015em;
+    }
+
+    .hero__lead {
+      font-size: clamp(16px, 0.45vw + 14.5px, 18.5px);
+      line-height: 1.62;
+      color: #334155;
+      max-width: 48ch;
+    }
+
+    .hero-facts dt {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .hero-facts dd {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .section-head h2 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      letter-spacing: -0.024em;
+      line-height: 1.12;
+    }
+
+    .section-head h2 .muted {
+      font-family: var(--font-text);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+    }
+
+    .fm-inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: color-mix(in oklab, var(--ink) 5%, transparent);
+      color: var(--ink);
+      font-weight: 500;
     }
 
     /* Section-local height rules and hero UI mock styling */
@@ -872,16 +933,18 @@
 
     .fm-step-num {
       font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--muted);
-      margin: 0 0 4px;
-      font-weight: 500;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 6px;
+      font-weight: 600;
     }
 
     .fm-step-copy {
-      font-size: 16px;
-      line-height: 22px;
-      color: var(--ink);
+      font-size: 15.5px;
+      line-height: 23px;
+      color: #334155;
     }
 
     @media (max-width: 639px) {
@@ -1062,8 +1125,10 @@
     }
 
     .fm-drill-link .rows__name {
-      font-size: 16px;
-      font-weight: 560;
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
       color: var(--ink);
       transition: color 180ms var(--ease);
     }
@@ -1130,12 +1195,28 @@
       }
     }
 
+    #close.footer.closing {
+      height: auto;
+      min-height: 100svh;
+    }
+
+    #close.footer.closing > .wrap {
+      height: auto;
+      min-height: calc(100svh - var(--padt) - var(--padb) - var(--bar));
+      grid-template-rows: minmax(max-content, 1fr) auto;
+    }
+
     #close .closing__cta.fm-close-panel {
+      align-self: center;
+      width: 100%;
+      min-height: max-content;
+      height: auto;
+      overflow: hidden;
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
-      gap: 32px 48px;
-      padding: 40px 44px;
+      gap: 28px 44px;
+      padding: clamp(28px, 3.4vw, 44px);
       border-radius: 20px;
       background:
         radial-gradient(640px 260px at 92% 15%, rgba(37, 99, 235, 0.24), transparent 70%),
@@ -1144,6 +1225,17 @@
       color: #f8fafc;
       text-align: left;
       box-shadow: 0 20px 45px -24px rgba(15, 23, 42, 0.45);
+    }
+
+    @media (max-width: 900px) {
+      #close .closing__cta.fm-close-panel {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      #close .fm-close-actions {
+        align-items: flex-start;
+      }
     }
 
     #close .fm-close-copy {
@@ -1257,12 +1349,18 @@
 
     .fm-card-head h3 {
       margin: 0;
-      font-family: var(--font-text);
-      font-size: 18px;
-      line-height: 24px;
-      font-weight: 560;
-      letter-spacing: -0.012em;
+      font-family: var(--font-display);
+      font-size: 18.5px;
+      line-height: 25px;
+      font-weight: 600;
+      letter-spacing: -0.018em;
       color: var(--ink);
+    }
+
+    #features .card p {
+      font-size: 15px;
+      line-height: 23px;
+      color: #475569;
     }
 
     .fm-card-badge {

@@ -19,7 +19,7 @@ const HERO_WAVE_BARS = [
 ];
 
 const HERO_ANCHOR_BEATS = [
-  { key: 'LEAD', text: 'Campus clinic queue app in React and Node.' },
+  { key: 'LEAD', text: 'Campus clinic queue app on AWS Lambda and React.' },
   { key: 'PROOF', text: 'Automated SMS turn alerts cut wait times.' },
   { key: 'IMPACT', text: 'Waiting dropped from 45 min by 60%.' },
 ];
@@ -31,33 +31,27 @@ const DIAGRAM_SPEC = JSON.stringify({
   ground: 'glow dots',
   phoneLoop: true,
   motion: { cycle: 2.6, speed: 1.35, rest: 0.45 },
-  alt: 'Wispr Flow dictation and 16 kHz audio flow through Fluency Mirror into Postgres, Gemini BYOK AI, and Docker reporting.',
-  input: { label: 'Wispr Flow', icon: 'wispr-flow', meta: 'Hotkey + Mic', kindCompact: 'pill' },
-  core: { label: 'Fluency Mirror', icon: 'react', kindCompact: 'core-pill' },
+  alt: '16 kHz microphone audio streams via Amazon Cognito to Amazon Transcribe Streaming, then routes through AWS Lambda and API Gateway to Amazon Bedrock Nova, Amazon Polly, and Amazon DynamoDB + S3 served via Amazon CloudFront.',
+  input: { label: 'Amazon Transcribe', icon: 'ui:audio-lines', meta: '16 kHz + Vocab', kindCompact: 'pill' },
+  core: { label: 'AWS Lambda', icon: 'aws-lambda', kindCompact: 'core-pill' },
   lanes: [
-    { label: 'Postgres', meta: 'Node DB', icon: 'postgres', kindCompact: 'pill' },
-    { label: 'Gemini', meta: 'BYOK AI', icon: 'gemini', kindCompact: 'pill' },
-    { label: 'Docker', meta: 'Port 3000', icon: 'docker', kindCompact: 'pill' },
+    { label: 'Amazon Bedrock', meta: 'Nova 2 Lite', icon: 'ui:cpu', kindCompact: 'pill' },
+    { label: 'Amazon Polly', meta: 'Kajal Neural', icon: 'ui:volume-2', kindCompact: 'pill' },
+    { label: 'DynamoDB + S3', meta: 'Cohort & WAV', icon: 'aws-s3', kindCompact: 'pill' },
   ],
-  output: { label: 'Report', icon: 'ui:file-text', kindCompact: 'pill' },
+  output: { label: 'CloudFront + Cognito', icon: 'aws-cognito', kindCompact: 'pill' },
 });
 
-function WisprMark({ size = 14 }) {
+function AwsMark({ size = 14 }) {
   return (
-    <svg
+    <img
       className="fm-wispr-inline"
-      width={size}
+      src="/assets/icons/aws.svg"
+      alt="AWS"
+      width={Math.round(size * 1.45)}
       height={size}
-      viewBox="0 0 126 125"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path d="M8.98429 0.374C4.02176 0.374 0 4.38778 0 9.34047V115.66C0 120.613 4.02176 124.626 8.98429 124.626C13.9468 124.626 17.9686 120.613 17.9686 115.66V9.34047C17.9686 4.38778 13.9468 0.374 8.98429 0.374Z" fill="currentColor" />
-      <path d="M62.9648 20.6982C58.0022 20.6982 53.9805 24.712 53.9805 29.6647V94.4925C53.9805 99.4452 58.0022 103.459 62.9648 103.459C67.9273 103.459 71.9491 99.4452 71.9491 94.4925V29.6647C71.9491 24.712 67.9273 20.6982 62.9648 20.6982Z" fill="currentColor" />
-      <path d="M35.9765 57.2829C31.0139 57.2829 26.9922 61.2967 26.9922 66.2494V103.206C26.9922 108.159 31.0139 112.172 35.9765 112.172C40.939 112.172 44.9608 108.159 44.9608 103.206V66.2494C44.9608 61.2967 40.939 57.2829 35.9765 57.2829Z" fill="currentColor" />
-      <path d="M116.943 0.374C111.981 0.374 107.959 4.38778 107.959 9.34047V115.66C107.959 120.613 111.981 124.626 116.943 124.626C121.906 124.626 125.928 120.613 125.928 115.66V9.34047C125.928 4.38778 121.906 0.374 116.943 0.374Z" fill="currentColor" />
-      <path d="M89.955 57.2829C84.9925 57.2829 80.9707 61.2967 80.9707 66.2494V103.206C80.9707 108.159 84.9925 112.172 89.955 112.172C94.9175 112.172 98.9393 108.159 98.9393 103.206V66.2494C98.9393 61.2967 94.9175 57.2829 89.955 56.9089Z" fill="currentColor" />
-    </svg>
+      style={{ objectFit: 'contain' }}
+    />
   );
 }
 
@@ -70,7 +64,7 @@ function ArrowGlyph() {
   );
 }
 
-export function LandingPage({ onNavigateApp }) {
+export function LandingPage({ onNavigateApp, onNavigateCohort }) {
   const [activeHeroEvent, setActiveHeroEvent] = useState(null);
 
   useEffect(() => {
@@ -92,7 +86,6 @@ export function LandingPage({ onNavigateApp }) {
       const nodes = root ? Array.from(root.querySelectorAll('.dg-node')) : [];
       if (!svgEl || paths.length === 0 || nodes.length === 0) return;
 
-      // Classify paths into Stage 1 (input -> core), Stage 2 (core -> lanes), Stage 3 (lanes -> report)
       const svgBox = svgEl.getBoundingClientRect();
       if (!svgBox.width || !svgBox.height) return;
       const isVertical = root.dataset.orient === 'v' || svgBox.height > svgBox.width;
@@ -113,7 +106,7 @@ export function LandingPage({ onNavigateApp }) {
           else if (norm < 0.66) stage2Paths.push(p);
           else stage3Paths.push(p);
         } catch {
-          // Ignore malformed transient SVG path during resize
+          // Ignore transient SVG path during resize
         }
       });
 
@@ -145,14 +138,16 @@ export function LandingPage({ onNavigateApp }) {
         return g;
       };
 
-      // Classify nodes along flow axis: input | core | lanes | output
       const sortedNodes = [...nodes].sort((a, b) => {
         const ra = a.getBoundingClientRect();
         const rb = b.getBoundingClientRect();
         return isVertical ? ra.top - rb.top : ra.left - rb.left;
       });
       const inputNode = sortedNodes[0] || null;
-      const coreNode = sortedNodes.find((n) => n.classList.contains('dg-node--core-pill') || n.textContent.includes('Fluency Mirror')) || sortedNodes[1] || null;
+      const coreNode =
+        sortedNodes.find((n) => n.classList.contains('dg-node--core-pill') || n.textContent.includes('Lambda')) ||
+        sortedNodes[1] ||
+        null;
       const outputNode = sortedNodes[sortedNodes.length - 1] || null;
       const laneNodes = sortedNodes.filter((n) => n !== inputNode && n !== coreNode && n !== outputNode);
 
@@ -233,7 +228,6 @@ export function LandingPage({ onNavigateApp }) {
         tl.add(outputNode, { scale: [1, 1.045, 1], duration: 520, ease: nodeSpring }, 2080);
       }
 
-      // Brief calm settle gap before repeating wave
       tl.add({ duration: 420 }, '+=0');
 
       const panelEl = root.closest('.panel');
@@ -308,7 +302,7 @@ export function LandingPage({ onNavigateApp }) {
       try {
         const firstImport = !window.__fmKitMounted;
         window.__fmKitMounted = true;
-        const loadKit = (url) => import(/* @vite-ignore */ url);
+        const loadKit = (url) => import(/* @vite-ignore */ new URL(url, window.location.origin).href);
         const [sysMod, motionMod, layoutMod, dgMod] = await Promise.all([
           loadKit('/assets/system.js'),
           loadKit('/assets/motion/motion.js'),
@@ -316,8 +310,6 @@ export function LandingPage({ onNavigateApp }) {
           loadKit('/assets/diagrams/diagram.js'),
         ]);
         if (!active) return;
-        // system.js and motion.js auto-run init() on initial ES module load.
-        // Re-running init() on first load would attach duplicate listeners to .nav__toggle.
         if (!firstImport) {
           sysMod.default?.init?.();
           motionMod.refresh?.();
@@ -325,7 +317,6 @@ export function LandingPage({ onNavigateApp }) {
         }
         dgMod.default?.auto?.(document);
 
-        // Initialize Anime.js motion paths & node wave choreography once SVG mounts
         initWorkflowAnime();
         const dgHost = document.querySelector('#workflow .dg');
         if (dgHost && 'MutationObserver' in window) {
@@ -344,8 +335,6 @@ export function LandingPage({ onNavigateApp }) {
           cleanups.push(() => clearTimeout(debounceTimer));
         }
 
-        // Preserve loading="lazy" at idle for SPA imgs until user scrolls/interacts
-        // (system.js flips lazy -> eager after idle, which breaks SPA detection in perf audit).
         const preserveLazy = () => {
           document.querySelectorAll('img[data-fm-lazy]').forEach((img) => {
             if (img.getBoundingClientRect().top > window.innerHeight * 0.9 || img.closest('.nav__menu')) {
@@ -387,9 +376,15 @@ export function LandingPage({ onNavigateApp }) {
     onNavigateApp();
   };
 
+  const handleGoCohort = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (onNavigateCohort) onNavigateCohort();
+    else onNavigateApp();
+  };
+
   return createPortal(
     <>
-      {/* deal: software · hero split · nav nav-mega · footer footer-columns · close close-type · rhythm space · buttons arrow · mark ring · moments letters-assemble, line-carries-colour */}
       <header className="nav">
         <div className="wrap nav__bar">
           <a className="skip-link" href="#top">Skip to content</a>
@@ -401,7 +396,7 @@ export function LandingPage({ onNavigateApp }) {
           <nav className="nav__links" aria-label="Main">
             <div className="nav__item">
               <a className="nav__link" href="#workflow">
-                Workflow
+                AWS Architecture
                 <svg className="chev" viewBox="0 0 12 12" aria-hidden="true">
                   <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -409,21 +404,21 @@ export function LandingPage({ onNavigateApp }) {
               <div className="nav__menu">
                 <div className="wrap grid">
                   <div className="menu-col span-3">
-                    <p className="t-label">Problem &amp; Loop</p>
-                    <a href="#workflow">60-second loop<span>From Wispr capture to Attempt 2 delta</span></a>
-                    <a href="#statement">Why Blind Capture<span>Expose hidden pauses &amp; Hinglish crutches</span></a>
+                    <p className="t-label">Serverless Pipeline</p>
+                    <a href="#workflow">AWS Voice Loop<span>Transcribe Streaming → Lambda → Bedrock Nova</span></a>
+                    <a href="#statement">Blind Capture<span>16 kHz PCM freezes + word timestamps</span></a>
                   </div>
                   <div className="menu-col span-3">
-                    <p className="t-label">Wispr Flow Engine</p>
-                    <a href="#features">Agentic loops &amp; Whisper<span>3.2x hostel gain + dictionary_context</span></a>
-                    <a href="#drills">Interview drills<span>Campus placement, US standup &amp; STAR</span></a>
+                    <p className="t-label">Bharat Campus Scale</p>
+                    <a href="#features">9 AWS Core Services<span>Polly Kajal, Textract, DynamoDB, S3, Cognito</span></a>
+                    <a href="/cohort" onClick={handleGoCohort}>Placement Cohort View<span>College batch readiness in DynamoDB</span></a>
                   </div>
                   <a className="menu-card span-3 start-10" href="/app" onClick={handleGoApp}>
                     <div className="panel">
                       <img
                         className="frame__img"
                         src="/assets/img/photo-f100898012-500.webp"
-                        alt="Students studying with laptops at modern university desks"
+                        alt="Students practicing with laptops at university study desks"
                         width="500"
                         height="334"
                         loading="lazy"
@@ -434,14 +429,14 @@ export function LandingPage({ onNavigateApp }) {
                       />
                     </div>
                     <span className="t-card">Launch Fluency Mirror</span>
-                    <span className="t-small muted">Try 1-click Wispr Flow diagnostics</span>
+                    <span className="t-small muted">Zero-key AWS voice &amp; Bedrock diagnostics</span>
                   </a>
                 </div>
               </div>
             </div>
-            <div className="nav__item"><a className="nav__link" href="#statement">Why Voice</a></div>
-            <div className="nav__item"><a className="nav__link" href="#features">Wispr + Agents</a></div>
-            <div className="nav__item"><a className="nav__link" href="#drills">Drills</a></div>
+            <div className="nav__item"><a className="nav__link" href="#statement">Blind Capture</a></div>
+            <div className="nav__item"><a className="nav__link" href="#features">AWS Stack</a></div>
+            <div className="nav__item"><a className="nav__link" href="/cohort" onClick={handleGoCohort}>Placement Cohort</a></div>
           </nav>
 
           <div className="nav__actions">
@@ -467,24 +462,26 @@ export function LandingPage({ onNavigateApp }) {
               <div className="hero__text span-5">
                 <p className="hero__kicker">
                   <span className="dot" aria-hidden="true" />
-                  <WisprMark size={13} />
-                  Built with Wispr Flow
+                  <AwsMark size={13} />
+                  Campus to Cloud · Powered by AWS
                 </p>
                 <h1 id="hero-h">Speak clearly on the interview mic.</h1>
                 <p className="hero__lead">
-                  Engineers write clean code, then stall or slip into "matlab" and "basically" when answering live. Fluency Mirror pairs Wispr Flow with 45-second audio checks to cut pauses and rambling.
+                  Indian engineering graduates write clean code, then stall or slip into "matlab" and "basically" live. Fluency Mirror runs 100% on AWS—pairing Amazon Transcribe Streaming, Amazon Bedrock Nova, Amazon Polly, and DynamoDB to cut pauses under 5 seconds.
                 </p>
                 <div className="btn-row">
                   <a className="btn btn--primary" href="/app" onClick={handleGoApp}>
-                    Try Fluency Mirror
+                    Start 45s AWS Drill
                     <ArrowGlyph />
                   </a>
-                  <a className="btn btn--secondary" href="#workflow">See how it works</a>
+                  <a className="btn btn--secondary" href="/cohort" onClick={handleGoCohort}>
+                    Placement Cohort View
+                  </a>
                 </div>
                 <dl className="hero-facts">
-                  <div><dt>Speech engine</dt><dd>Wispr Flow</dd></div>
-                  <div><dt>Opening target</dt><dd>Under 5 seconds</dd></div>
-                  <div><dt>Hostel mode</dt><dd>3.2x mic boost</dd></div>
+                  <div><dt>Speech &amp; Vocab</dt><dd>Amazon Transcribe</dd></div>
+                  <div><dt>AI &amp; Voice</dt><dd>Bedrock Nova + Polly</dd></div>
+                  <div><dt>Campus Scale</dt><dd>DynamoDB + S3 + Cognito</dd></div>
                 </dl>
               </div>
 
@@ -492,13 +489,13 @@ export function LandingPage({ onNavigateApp }) {
                 <div className="panel" data-fx="grain-gradient" data-fx-seed="7">
                   <div className="stage">
                     <div className="at-center" style={{ '--w': '520px', width: 'calc(100% - 48px)', maxWidth: '520px' }}>
-                      <div className="ui ui-panel fm-mock-panel" role="region" aria-label="Fluency Mirror session diagnostics preview">
+                      <div className="ui ui-panel fm-mock-panel" role="region" aria-label="Fluency Mirror AWS session diagnostics preview">
                         <div className="ui-head">
                           <span className="fm-head-wispr" aria-hidden="true">
-                            <WisprMark size={13} />
+                            <AwsMark size={12} />
                           </span>
                           <span className="ui-title">Attempt 1</span>
-                          <span className="ui-chip ui-chip--accent">Blind Capture</span>
+                          <span className="ui-chip ui-chip--accent">Transcribe + Bedrock</span>
                           <span className="ui-spacer" />
                           <span className="fm-kpi">
                             <strong>4.2s</strong>
@@ -511,8 +508,8 @@ export function LandingPage({ onNavigateApp }) {
                             <div className="fm-wave-meta">
                               <span>0:00</span>
                               <span className="fm-wave-codec">
-                                <WisprMark size={11} />
-                                Wispr Flow · 16 kHz PCM
+                                <AwsMark size={11} />
+                                Amazon Transcribe · 16 kHz PCM
                               </span>
                               <span>138 WPM · 0:26</span>
                             </div>
@@ -556,8 +553,8 @@ export function LandingPage({ onNavigateApp }) {
 
                         <div className="fm-beats">
                           <div className="fm-beats-head">
-                            <span>3 Anchor Beats from your audio</span>
-                            <span style={{ fontFamily: 'var(--font-mono)' }}>15s Nudge</span>
+                            <span>3 Anchor Beats · Amazon Bedrock Nova</span>
+                            <span style={{ fontFamily: 'var(--font-mono)' }}>Polly Kajal</span>
                           </div>
                           {HERO_ANCHOR_BEATS.map((beat) => (
                             <div key={beat.key} className="fm-beat-row">
@@ -575,32 +572,32 @@ export function LandingPage({ onNavigateApp }) {
           </div>
         </section>
 
-        {/* SECTION 2: WORKFLOW */}
+        {/* SECTION 2: AWS WORKFLOW & ARCHITECTURE */}
         <section className="section" id="workflow" aria-labelledby="workflow-h">
           <div className="wrap">
             <div className="section-head">
               <h2 id="workflow-h">
-                How a 60-second session works.{' '}
-                <span className="muted">Wispr Flow writes clean text while your mic keeps real pauses.</span>
+                How the 100% AWS voice pipeline runs.{' '}
+                <span className="muted">Zero third-party APIs from mic capture to cohort analytics.</span>
               </h2>
             </div>
 
             <div className="grid fm-step-grid">
               <div>
-                <p className="fm-step-num">01 · Resume &amp; Job Context</p>
-                <p className="fm-step-copy">Paste a JD or PDF resume to load your tech terms into Wispr Flow's dictionary.</p>
+                <p className="fm-step-num">01 · Textract + Custom Vocab</p>
+                <p className="fm-step-copy">Parse JD and resume PDFs (Textract fallback) to sync stack terms into Amazon Transcribe Custom Vocabulary.</p>
               </div>
               <div>
-                <p className="fm-step-num">02 · Blind Capture</p>
-                <p className="fm-step-copy">Speak for 45s with text hidden so you cannot backspace or edit live.</p>
+                <p className="fm-step-num">02 · Cognito + Transcribe</p>
+                <p className="fm-step-copy">Guest STS tokens stream 16 kHz PCM to Amazon Transcribe Streaming for exact word timestamps while text stays hidden.</p>
               </div>
               <div>
-                <p className="fm-step-num">03 · Fluency Mirror</p>
-                <p className="fm-step-copy">Compare Wispr Flow's clean take with mic audio for &gt;1.2s freezes and fillers.</p>
+                <p className="fm-step-num">03 · Lambda + Bedrock Nova</p>
+                <p className="fm-step-copy">API Gateway + AWS Lambda invoke Amazon Bedrock Nova 2 Lite for Time-to-Point, Anchor Beats, and probes.</p>
               </div>
               <div>
-                <p className="fm-step-num">04 · Second Attempt</p>
-                <p className="fm-step-copy">Re-speak from three Anchor Beats and measure pause cuts.</p>
+                <p className="fm-step-num">04 · Polly + DynamoDB + S3</p>
+                <p className="fm-step-copy">Hear Indian English pacing via Amazon Polly Kajal, replay S3 WAV audio, and log Attempt 2 deltas to DynamoDB.</p>
               </div>
             </div>
 
@@ -620,7 +617,7 @@ export function LandingPage({ onNavigateApp }) {
             <div className="grid grid--top fill">
               <div className="span-6" style={{ display: 'grid', gap: '20px', alignContent: 'start' }}>
                 <p style={{ fontSize: '20px', lineHeight: '30px', color: 'var(--ink)' }}>
-                  Typing lets you pause and hit backspace. Live interviews do not. Fluency Mirror checks real speech with Wispr Flow without touching your accent.
+                  Typing lets you pause and hit backspace. Live interviews do not. Fluency Mirror combines Amazon Transcribe word timings with 16 kHz mic silence tracking without penalizing Indian accents.
                 </p>
 
                 <div className="fm-guard-list">
@@ -629,30 +626,30 @@ export function LandingPage({ onNavigateApp }) {
                       <span className="fm-guard-num">01 ·</span>
                       <span>No live text while talking</span>
                     </div>
-                    <p className="fm-guard-desc">Dictated words stay masked for 45s so you practice real recall.</p>
+                    <p className="fm-guard-desc">Transcript stays masked for 45s so you build real spoken recall under pressure.</p>
                   </div>
                   <div className="fm-guard-row">
                     <div className="fm-guard-title">
                       <span className="fm-guard-num">02 ·</span>
                       <img
-                        src="/assets/icons/wispr-flow-logo.svg"
-                        alt="Wispr Flow"
-                        width="124"
+                        src="/assets/icons/aws.svg"
+                        alt="AWS"
+                        width="32"
                         height="20"
                         loading="lazy"
                         data-fm-lazy="1"
                         decoding="async"
                       />
-                      <span className="fm-card-pill fm-card-pill--accent">Two-Stream Check</span>
+                      <span className="fm-card-pill fm-card-pill--accent">Transcribe + AudioWorklet</span>
                     </div>
-                    <p className="fm-guard-desc">Wispr Flow builds the clean take while 16 kHz mic audio logs fillers and &gt;1.2s freezes.</p>
+                    <p className="fm-guard-desc">Amazon Transcribe logs exact word timestamps while browser RMS tracks &gt;1.2s freezes.</p>
                   </div>
                   <div className="fm-guard-row">
                     <div className="fm-guard-title">
                       <span className="fm-guard-num">03 ·</span>
-                      <span>Your own words, under 5s to the point</span>
+                      <span>Bedrock Nova beats + Polly pacing</span>
                     </div>
-                    <p className="fm-guard-desc">Shows three Anchor Beats from what you said instead of scripts to memorize.</p>
+                    <p className="fm-guard-desc">Shows 3 Anchor Beats from your own words and speaks them back in Indian English via Amazon Polly Kajal.</p>
                   </div>
                 </div>
               </div>
@@ -663,10 +660,10 @@ export function LandingPage({ onNavigateApp }) {
                     <div className="ui ui-panel fm-blind-panel" role="region" aria-label="Blind Capture live masking state">
                       <div className="ui-head">
                         <span className="fm-head-wispr" aria-hidden="true">
-                          <WisprMark size={13} />
+                          <AwsMark size={12} />
                         </span>
                         <span className="ui-title">Blind Capture</span>
-                        <span className="ui-chip ui-chip--accent ui-chip--live">Recording</span>
+                        <span className="ui-chip ui-chip--accent ui-chip--live">Streaming</span>
                         <span className="ui-spacer" />
                         <span className="fm-kpi">
                           <strong>00:24</strong>
@@ -679,13 +676,13 @@ export function LandingPage({ onNavigateApp }) {
                           <div className="fm-eq" aria-hidden="true">
                             <i /><i /><i /><i /><i />
                           </div>
-                          <strong>Transcript hidden while speaking</strong>
-                          <span>Hold your Wispr Flow hotkey. Words show up only after you click Stop &amp; Analyze.</span>
+                          <strong>Transcript masked during capture</strong>
+                          <span>Amazon Transcribe Streaming captures words and timings silently until you click Stop &amp; Analyze.</span>
                         </div>
 
                         <div className="fm-blind-metrics">
                           <div className="fm-blind-stat">
-                            <span>Mic Monitor</span>
+                            <span>Transcribe</span>
                             <strong>47 words</strong>
                           </div>
                           <div className="fm-blind-stat">
@@ -701,7 +698,7 @@ export function LandingPage({ onNavigateApp }) {
 
                       <div className="fm-blind-nudge">
                         <span><strong>15s Nudge:</strong> Lead with the outcome first</span>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>Wispr Ready</span>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>Cognito STS</span>
                       </div>
                     </div>
                   </div>
@@ -711,7 +708,7 @@ export function LandingPage({ onNavigateApp }) {
           </div>
         </section>
 
-        {/* SECTION 4: CAPABILITIES & AGENTIC LOOPS */}
+        {/* SECTION 4: AWS CORE SERVICES */}
         <section
           className="section ground-surface"
           id="features"
@@ -722,8 +719,8 @@ export function LandingPage({ onNavigateApp }) {
           <div className="wrap">
             <div className="section-head">
               <h2 id="features-h">
-                Built with Wispr Flow for late-night rooms.{' '}
-                <span className="muted">Works in quiet hostels, campus interviews, and client calls.</span>
+                Engineered end-to-end on AWS Free Tier.{' '}
+                <span className="muted">Built for shared Indian hostels, placement drives, and client standups.</span>
               </h2>
             </div>
 
@@ -732,15 +729,15 @@ export function LandingPage({ onNavigateApp }) {
                 <div>
                   <div className="fm-card-head">
                     <span className="fm-card-badge" aria-hidden="true">
-                      <img className="ic ic-20" src="/assets/icons/wispr-flow.svg" alt="" width="20" height="20" loading="lazy" data-fm-lazy="1" />
+                      <img className="ic ic-20" src="/assets/icons/ui-audio-lines.svg" alt="" width="20" height="20" loading="lazy" data-fm-lazy="1" />
                     </span>
-                    <h3>Wispr Flow dictation + dictionary</h3>
+                    <h3>Amazon Transcribe Streaming + Custom Vocabulary</h3>
                   </div>
-                  <p>Captures 16 kHz audio via Wispr Desktop or /client_ws with your resume stack preloaded.</p>
+                  <p>Streams 16 kHz PCM via Cognito STS with resume tech terms preloaded and exact word-level timestamps (<code className="fm-inline-code">en-IN</code> + HI/TA/TE/BN/MR).</p>
                 </div>
                 <div className="fm-card-meta">
-                  <span className="fm-card-pill fm-card-pill--accent">Wispr Flow Primary</span>
-                  <span className="fm-card-pill">dictionary_context</span>
+                  <span className="fm-card-pill fm-card-pill--accent">Transcribe Streaming</span>
+                  <span className="fm-card-pill">Custom Vocabulary</span>
                 </div>
               </article>
 
@@ -748,15 +745,31 @@ export function LandingPage({ onNavigateApp }) {
                 <div>
                   <div className="fm-card-head">
                     <span className="fm-card-badge" aria-hidden="true">
-                      <img className="ic ic-20" src="/assets/icons/ui-mic.svg" alt="" width="20" height="20" loading="lazy" data-fm-lazy="1" />
+                      <img className="ic ic-20" src="/assets/icons/ui-cpu.svg" alt="" width="20" height="20" loading="lazy" data-fm-lazy="1" />
                     </span>
-                    <h3>Hostel Whisper Mode (3.2x gain)</h3>
+                    <h3>Amazon Bedrock Nova 2 Lite &amp; Nova Micro + Textract</h3>
                   </div>
-                  <p>Boosts quiet practice in shared rooms and flags stalls at 15 seconds.</p>
+                  <p>Runs evidence-grounded Time-to-Point coaching, 3 Anchor Beats, and follow-up probes in <code className="fm-inline-code">ap-south-1</code>, with Textract OCR for scanned resumes.</p>
                 </div>
                 <div className="fm-card-meta">
+                  <span className="fm-card-pill">Bedrock Converse</span>
+                  <span className="fm-card-pill">Textract OCR</span>
+                </div>
+              </article>
+
+              <article className="card card--wide m-nolift span-6">
+                <div>
+                  <div className="fm-card-head">
+                    <span className="fm-card-badge" aria-hidden="true">
+                      <img className="ic ic-20" src="/assets/icons/ui-volume-2.svg" alt="" width="20" height="20" loading="lazy" data-fm-lazy="1" />
+                    </span>
+                    <h3>Amazon Polly Kajal &amp; Aditi + Hostel Whisper Mode</h3>
+                  </div>
+                  <p>Synthesizes Indian English pacing audio in <code className="fm-inline-code">ap-south-1</code> while browser 3.2x <code className="fm-inline-code">GainNode</code> enables quiet late-night hostel drills.</p>
+                </div>
+                <div className="fm-card-meta">
+                  <span className="fm-card-pill">Polly Neural Kajal</span>
                   <span className="fm-card-pill">3.2x GainNode</span>
-                  <span className="fm-card-pill">PG Ready</span>
                 </div>
               </article>
 
@@ -764,44 +777,28 @@ export function LandingPage({ onNavigateApp }) {
                 <div>
                   <div className="fm-card-head">
                     <span className="fm-card-badge" aria-hidden="true">
-                      <img className="ic ic-20" src="/assets/icons/postgres.svg" alt="" width="20" height="20" loading="lazy" data-fm-lazy="1" />
+                      <img className="ic ic-20" src="/assets/icons/aws-lambda.svg" alt="" width="20" height="20" loading="lazy" data-fm-lazy="1" />
                     </span>
-                    <h3>Crutch tracking in six languages</h3>
+                    <h3>Lambda, API Gateway, DynamoDB, S3 &amp; CloudFront</h3>
                   </div>
-                  <p>Logs "basically", "matlab", and "toh" across sessions for quick warm-ups.</p>
+                  <p>Serverless API + S3 WAV playback + DynamoDB Crutch Memory &amp; Campus Placement Cohort analytics with Cognito guest and student auth.</p>
                 </div>
                 <div className="fm-card-meta">
-                  <span className="fm-card-pill">EN + HI</span>
-                  <span className="fm-card-pill">TA · TE · BN · MR</span>
-                </div>
-              </article>
-
-              <article className="card card--wide m-nolift span-6">
-                <div>
-                  <div className="fm-card-head">
-                    <span className="fm-card-badge" aria-hidden="true">
-                      <img className="ic ic-20" src="/assets/icons/gemini.svg" alt="" width="20" height="20" loading="lazy" data-fm-lazy="1" />
-                    </span>
-                    <h3>Role feedback with your own keys</h3>
-                  </div>
-                  <p>Adapts notes for US standups or HR STAR rounds, with offline local rules.</p>
-                </div>
-                <div className="fm-card-meta">
-                  <span className="fm-card-pill">BYOK AI</span>
-                  <span className="fm-card-pill">Works Offline</span>
+                  <span className="fm-card-pill">DynamoDB + S3</span>
+                  <span className="fm-card-pill">CloudFront OAC</span>
                 </div>
               </article>
             </div>
           </div>
         </section>
 
-        {/* SECTION 5: PRACTICE DRILLS */}
+        {/* SECTION 5: PRACTICE DRILLS & COHORT */}
         <section className="section" id="drills" aria-labelledby="drills-h">
           <div className="wrap">
             <div className="section-head">
               <h2 id="drills-h">
-                45-second drills for tech interviews.{' '}
-                <span className="muted">Upload a resume PDF and JD to tailor prompts and Wispr Flow terms.</span>
+                45-second drills for Indian campuses.{' '}
+                <span className="muted">Upload a resume PDF and JD or track an entire college placement cohort.</span>
               </h2>
             </div>
 
@@ -824,16 +821,16 @@ export function LandingPage({ onNavigateApp }) {
                   </li>
                   <li>
                     <a className="fm-drill-link" href="/app" onClick={handleGoApp}>
-                      <span className="rows__name">HR Behavioral</span>
+                      <span className="rows__name">HR Behavioral (STAR)</span>
                       <span className="rows__value fm-drill-time">45s →</span>
                       <p>Keep your STAR setup under 10s before explaining your fix.</p>
                     </a>
                   </li>
                   <li>
-                    <a className="fm-drill-link" href="/app" onClick={handleGoApp}>
-                      <span className="rows__name">Target Role &amp; Resume</span>
-                      <span className="rows__value fm-drill-time">45s →</span>
-                      <p>Answer follow-up questions generated from your PDF resume and JD.</p>
+                    <a className="fm-drill-link" href="/cohort" onClick={handleGoCohort}>
+                      <span className="rows__name">Campus Cohort Dashboard</span>
+                      <span className="rows__value fm-drill-time">DynamoDB →</span>
+                      <p>View college placement batch readiness, avg Time-to-Point, and top crutches.</p>
                     </a>
                   </li>
                 </ul>
@@ -860,32 +857,32 @@ export function LandingPage({ onNavigateApp }) {
         </section>
       </main>
 
-      {/* FOOTER.CLOSING: footer-columns */}
+      {/* FOOTER.CLOSING */}
       <footer className="footer closing ground-surface" id="close" aria-labelledby="close-h">
         <div className="wrap">
           <div className="closing__cta fm-close-panel">
             <div className="fm-close-copy">
               <div className="fm-close-eyebrow">
-                <WisprMark size={13} />
-                <span>60-Second Voice Loop · Built with Wispr Flow</span>
+                <AwsMark size={13} />
+                <span>60-Second Voice Loop · 100% AWS Serverless</span>
               </div>
               <h2 id="close-h">Hear how you sound in 45 seconds</h2>
               <p className="fm-close-sub">
-                Compare Wispr Flow against your real pauses and fillers locally or in Docker, with no account needed.
+                Built for Techfest Campus to Cloud on Amazon CloudFront, S3, API Gateway, Lambda, Cognito, Transcribe, Bedrock Nova, Polly, Textract, and DynamoDB.
               </p>
               <ul className="fm-close-pills" aria-label="Workspace highlights">
-                <li>Wispr Flow + 16 kHz PCM</li>
-                <li>Hostel Whisper (3.2x gain)</li>
-                <li>1-Click Sample Demo</li>
+                <li>Transcribe + Bedrock Nova</li>
+                <li>Polly Kajal + 3.2x Whisper</li>
+                <li>DynamoDB Cohort Ready</li>
               </ul>
             </div>
 
             <div className="fm-close-actions">
               <a className="btn btn--primary fm-close-btn" href="/app" onClick={handleGoApp}>
-                Try Fluency Mirror
+                Launch AWS Workspace
                 <ArrowGlyph />
               </a>
-              <span className="fm-close-note">Includes offline deterministic fallback</span>
+              <span className="fm-close-note">Zero keys needed · Includes sample diagnostics</span>
             </div>
           </div>
 
@@ -896,14 +893,14 @@ export function LandingPage({ onNavigateApp }) {
                   <span className="mark" data-mark="ring" aria-hidden="true" />
                   Fluency Mirror
                 </a>
-                <p className="footer__lede">Voice-first spoken clarity coach for Indian engineers, powered by Wispr Flow.</p>
+                <p className="footer__lede">Voice-first spoken clarity coach for Indian engineers, built on AWS.</p>
                 <div className="fm-footer-partner">
                   <span>Powered by</span>
                   <img
-                    src="/assets/icons/wispr-flow-logo.svg"
-                    alt="Wispr Flow"
-                    width="111"
-                    height="18"
+                    src="/assets/icons/aws.svg"
+                    alt="Amazon Web Services"
+                    width="34"
+                    height="20"
                     loading="lazy"
                     data-fm-lazy="1"
                     decoding="async"
@@ -911,24 +908,24 @@ export function LandingPage({ onNavigateApp }) {
                 </div>
               </div>
               <div className="span-2 footer__col">
-                <h3>Loop</h3>
+                <h3>Architecture</h3>
                 <ul>
-                  <li><a href="#workflow">60s Workflow</a></li>
-                  <li><a href="#statement">Why Voice First</a></li>
+                  <li><a href="#workflow">AWS Pipeline</a></li>
+                  <li><a href="#statement">Blind Capture</a></li>
                 </ul>
               </div>
               <div className="span-2 footer__col">
-                <h3>Wispr Engine</h3>
+                <h3>AWS Core</h3>
                 <ul>
-                  <li><a href="#features">Hostel Whisper</a></li>
-                  <li><a href="#features">Dictionary Sync</a></li>
+                  <li><a href="#features">Transcribe + Bedrock</a></li>
+                  <li><a href="#features">Polly + DynamoDB</a></li>
                 </ul>
               </div>
               <div className="span-2 footer__col">
                 <h3>Drills</h3>
                 <ul>
-                  <li><a href="#drills">Campus Placement</a></li>
-                  <li><a href="#drills">US Standup</a></li>
+                  <li><a href="/app" onClick={handleGoApp}>Campus Placement</a></li>
+                  <li><a href="/cohort" onClick={handleGoCohort}>Cohort Dashboard</a></li>
                 </ul>
               </div>
               <div className="span-2 footer__col">
@@ -941,7 +938,7 @@ export function LandingPage({ onNavigateApp }) {
             </div>
 
             <div className="footer__legal">
-              <span>© 2026 Fluency Mirror · Product names and logos are trademarks of their owners</span>
+              <span>© 2026 Fluency Mirror · Techfest IIT Bombay Campus to Cloud (Team Lotux)</span>
               <div className="socials" />
               <a className="credits" href="/credits.html">Photographs via Wikimedia Commons</a>
             </div>

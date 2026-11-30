@@ -1,0 +1,126 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Space Grotesk";
+      font-style: normal;
+      font-weight: 700;
+      src: url("assets/fonts/space-grotesk-latin-700-normal.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Geist";
+      font-style: normal;
+      font-weight: 400;
+      src: url("assets/fonts/geist-latin-400-normal.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      font-style: normal;
+      font-weight: 500;
+      src: url("assets/fonts/geist-mono-latin-500-normal.woff2") format("woff2");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(900px 520px at 50% 40%, rgba(37, 99, 235, 0.26), transparent 72%),
+        #0f172a;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 110px;
+      font-family: "Geist", sans-serif;
+    }
+    .s7-center {
+      width: 1460px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .s7-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 22px;
+      margin-bottom: 22px;
+    }
+    .s7-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      border: 9px solid #3b82f6;
+      background: rgba(59, 130, 246, 0.14);
+    }
+    .s7-wordmark {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 86px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      color: #ffffff;
+    }
+    .s7-tagline {
+      font-size: 36px;
+      color: #cbd5e1;
+      margin-bottom: 32px;
+    }
+    .s7-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      padding: 20px 36px;
+      border-radius: 16px;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: "Geist Mono", monospace;
+      font-size: 28px;
+      font-weight: 500;
+      margin-bottom: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .s7-footer {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-family: "Geist Mono", monospace;
+      font-size: 28px;
+      color: #94a3b8;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s7" data-width="1920" data-height="1080">
+    <div class="s7-center">
+      <div id="s7-brand" class="clip" data-start="0" data-duration="8.65" data-track-index="1">
+        <div class="s7-brand">
+          <div class="s7-ring"></div>
+          <div class="s7-wordmark">Fluency Mirror</div>
+        </div>
+      </div>
+      <div id="s7-tag" class="clip" data-start="0.8" data-duration="7.85" data-track-index="1">
+        <p class="s7-tagline">Speak clearly on the interview mic. 100% AWS Free Tier.</p>
+      </div>
+      <div id="s7-url" class="clip" data-start="1.8" data-duration="6.85" data-track-index="1">
+        <div class="s7-cta">
+          <img src="assets/icons/aws.svg" width="46" height="28" alt="AWS" />
+          <span>https://wvbe72nzal.execute-api.ap-south-1.amazonaws.com</span>
+        </div>
+      </div>
+      <div id="s7-foot" class="clip" data-start="2.8" data-duration="5.85" data-track-index="1">
+        <div class="s7-footer" data-hold>
+          <span>Techfest IIT Bombay · Campus to Cloud · Team Lotux (haapuchu)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s7-brand .s7-brand", { opacity: 0.88, scale: 0.96, y: 12 }, { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0);
+    tl.fromTo("#s7-tag .s7-tagline", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 0.8);
+    tl.fromTo("#s7-url .s7-cta", { opacity: 0, y: 14, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "power3.out" }, 1.8);
+    tl.fromTo("#s7-foot .s7-footer", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, 2.8);
+    tl.fromTo("#s7-brand .s7-ring", { scale: 1 }, { scale: 1.08, duration: 2.0, ease: "sine.inOut" }, 5.0);
+    window.__timelines["s7"] = tl;
+    tl.seek(0);
+  </script>
+</template>

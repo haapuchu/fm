@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 
-function WisprMark({ size = 12 }) {
+function AwsMark({ size = 14 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 126 125" fill="none" aria-hidden="true" className="shrink-0">
-      <path d="M8.98429 0.374C4.02176 0.374 0 4.38778 0 9.34047V115.66C0 120.613 4.02176 124.626 8.98429 124.626C13.9468 124.626 17.9686 120.613 17.9686 115.66V9.34047C17.9686 4.38778 13.9468 0.374 8.98429 0.374Z" fill="currentColor" />
-      <path d="M62.9648 20.6982C58.0022 20.6982 53.9805 24.712 53.9805 29.6647V94.4925C53.9805 99.4452 58.0022 103.459 62.9648 103.459C67.9273 103.459 71.9491 99.4452 71.9491 94.4925V29.6647C71.9491 24.712 67.9273 20.6982 62.9648 20.6982Z" fill="currentColor" />
-      <path d="M35.9765 57.2829C31.0139 57.2829 26.9922 61.2967 26.9922 66.2494V103.206C26.9922 108.159 31.0139 112.172 35.9765 112.172C40.939 112.172 44.9608 108.159 44.9608 103.206V66.2494C44.9608 61.2967 40.939 57.2829 35.9765 57.2829Z" fill="currentColor" />
-      <path d="M116.943 0.374C111.981 0.374 107.959 4.38778 107.959 9.34047V115.66C107.959 120.613 111.981 124.626 116.943 124.626C121.906 124.626 125.928 120.613 125.928 115.66V9.34047C125.928 4.38778 121.906 0.374 116.943 0.374Z" fill="currentColor" />
-      <path d="M89.955 57.2829C84.9925 57.2829 80.9707 61.2967 80.9707 66.2494V103.206C80.9707 108.159 84.9925 112.172 89.955 112.172C94.9175 112.172 98.9393 108.159 98.9393 103.206V66.2494C98.9393 61.2967 94.9175 57.2829 89.955 56.9089Z" fill="currentColor" />
-    </svg>
+    <img
+      src="/assets/icons/aws.svg"
+      alt="AWS"
+      width={Math.round(size * 1.4)}
+      height={size}
+      className="shrink-0 object-contain"
+    />
   );
 }
 
@@ -23,10 +23,9 @@ export function ScenarioSetup({
   languageCode,
   onChangeLanguageCode,
   captureModeLabel,
-  isWisprDesktop,
-  hasLlmKey = false,
+  bedrockLabel = 'Amazon Bedrock Nova',
+  transcribeVocab,
   onOpenSettings,
-  onOpenLlmSettings,
   dictionaryContext,
   resumeText,
   onChangeResumeText,
@@ -206,26 +205,23 @@ export function ScenarioSetup({
             {/* Capture Mode & Whisper Controls */}
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex flex-wrap items-center gap-2 text-zinc-700">
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-zinc-900 text-white">
-                  <WisprMark size={10} />
+                <span className="inline-flex items-center justify-center w-6 h-5 rounded-md bg-white border border-zinc-200 px-1">
+                  <AwsMark size={11} />
                 </span>
                 <span>
                   <strong className="text-zinc-950">{captureModeLabel}</strong>
                 </span>
                 <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Ready
+                  {bedrockLabel}
                 </span>
-                {isWisprDesktop && (
-                  <span className="badge badge-success">Primary</span>
-                )}
               </div>
               <button
                 type="button"
                 onClick={onOpenSettings}
                 className="text-zinc-600 hover:text-zinc-950 font-medium underline underline-offset-2"
               >
-                Switch capture mode
+                AWS Engine Settings
               </button>
             </div>
 
@@ -313,7 +309,7 @@ export function ScenarioSetup({
                 Target Role &amp; Resume Profile
               </h2>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Syncs your stack to Wispr Flow&apos;s dictionary and tailors drills.
+                Syncs your stack to Amazon Transcribe Custom Vocabulary and tailors drills via Bedrock.
               </p>
             </div>
             {hasSavedProfile ? (
@@ -420,21 +416,11 @@ export function ScenarioSetup({
             {contextLoading ? 'Syncing Role & Generating Drills…' : 'Sync Role & Generate Drills'}
           </button>
 
-          {!hasLlmKey && onOpenLlmSettings && (
-            <p className="text-[11px] text-zinc-500 text-center leading-snug">
-              BYOK product · Running local extractor until you{' '}
-              <button
-                type="button"
-                onClick={onOpenLlmSettings}
-                className="text-blue-600 hover:text-blue-800 font-medium underline underline-offset-2"
-              >
-                add a free Gemini or OpenAI key
-              </button>
-              .
-            </p>
-          )}
+          <p className="text-[11px] text-zinc-500 text-center leading-snug">
+            Powered by Amazon Bedrock Nova + Amazon Textract OCR fallback for scanned PDFs.
+          </p>
 
-          {/* Compact Synced Role Alignment Summary + Collapsible Wispr Dictionary */}
+          {/* Compact Synced Role Alignment Summary + Collapsible Transcribe Custom Vocabulary */}
           {isSynced && (
             <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3 space-y-2 fade-in">
               <div className="flex items-center justify-between gap-2">
@@ -442,6 +428,11 @@ export function ScenarioSetup({
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   Role Context Active
                 </span>
+                {transcribeVocab?.vocabularyName && (
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-800">
+                    Transcribe Vocab: {transcribeVocab.status || 'SYNCED'}
+                  </span>
+                )}
               </div>
 
               {contextSummary && (
@@ -457,9 +448,9 @@ export function ScenarioSetup({
                     onClick={() => setTermsExpanded((v) => !v)}
                     className="text-xs font-medium text-zinc-700 hover:text-zinc-950 flex items-center gap-1.5"
                   >
-                    <WisprMark size={11} />
+                    <AwsMark size={11} />
                     <span>
-                      {dictionaryContext.length} terms synced to Wispr dictionary {termsExpanded ? '▴' : '▾'}
+                      {dictionaryContext.length} terms synced to Transcribe Custom Vocabulary {termsExpanded ? '▴' : '▾'}
                     </span>
                   </button>
                   {termsExpanded && (

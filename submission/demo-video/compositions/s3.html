@@ -1,0 +1,120 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Space Grotesk";
+      font-style: normal;
+      font-weight: 600;
+      src: url("assets/fonts/space-grotesk-latin-600-normal.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Geist";
+      font-style: normal;
+      font-weight: 400;
+      src: url("assets/fonts/geist-latin-400-normal.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      font-style: normal;
+      font-weight: 500;
+      src: url("assets/fonts/geist-mono-latin-500-normal.woff2") format("woff2");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: "Geist", sans-serif;
+    }
+    .s3-safe {
+      position: absolute;
+      inset: 52px 108px 148px;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 20px;
+    }
+    .s3-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 28px;
+    }
+    .s3-kicker {
+      font-family: "Geist Mono", monospace;
+      font-size: 28px;
+      color: #1d4ed8;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .s3-h2 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 50px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      color: #0f172a;
+    }
+    .s3-aws-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      font-family: "Geist Mono", monospace;
+      font-size: 28px;
+      color: #0f172a;
+      flex: none;
+    }
+    .s3-shot-frame {
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: 0 32px 70px -24px rgba(15, 23, 42, 0.2);
+    }
+    .s3-shot {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s3" data-width="1920" data-height="1080">
+    <div class="s3-safe">
+      <div id="s3-top" class="clip" data-start="0" data-duration="11.58" data-track-index="1">
+        <div class="s3-top">
+          <div>
+            <p class="s3-kicker">02 · 100% AWS Free Tier Stack</p>
+            <h2 class="s3-h2">Textract, Transcribe, Lambda, Polly &amp; DynamoDB.</h2>
+          </div>
+          <div class="s3-aws-badge">
+            <img src="assets/icons/aws.svg" width="42" height="26" alt="AWS" />
+            <span>CDK · ap-south-1</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="s3-diagram" class="clip" data-start="0.1" data-duration="11.48" data-track-index="2">
+        <div class="s3-shot-frame" data-layout-allow-overflow>
+          <img id="s3-shot-img" class="s3-shot" src="assets/shots/shot-landing-workflow.webp" alt="AWS Workflow Architecture Diagram" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s3-top .s3-top", { opacity: 0.88, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0);
+    tl.fromTo("#s3-diagram .s3-shot-frame", { opacity: 0.88, y: 14 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.1);
+    tl.fromTo("#s3-shot-img", { scale: 1 }, { scale: 1.045, duration: 10.4, ease: "none" }, 0.7);
+    window.__timelines["s3"] = tl;
+    tl.seek(0);
+  </script>
+</template>

@@ -1,21 +1,14 @@
 import React from 'react';
 
-function WisprMark({ size = 13 }) {
+function AwsMark({ size = 13 }) {
   return (
-    <svg
-      width={size}
+    <img
+      src="/assets/icons/aws.svg"
+      alt="AWS"
+      width={Math.round(size * 1.4)}
       height={size}
-      viewBox="0 0 126 125"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <path d="M8.98429 0.374C4.02176 0.374 0 4.38778 0 9.34047V115.66C0 120.613 4.02176 124.626 8.98429 124.626C13.9468 124.626 17.9686 120.613 17.9686 115.66V9.34047C17.9686 4.38778 13.9468 0.374 8.98429 0.374Z" fill="currentColor" />
-      <path d="M62.9648 20.6982C58.0022 20.6982 53.9805 24.712 53.9805 29.6647V94.4925C53.9805 99.4452 58.0022 103.459 62.9648 103.459C67.9273 103.459 71.9491 99.4452 71.9491 94.4925V29.6647C71.9491 24.712 67.9273 20.6982 62.9648 20.6982Z" fill="currentColor" />
-      <path d="M35.9765 57.2829C31.0139 57.2829 26.9922 61.2967 26.9922 66.2494V103.206C26.9922 108.159 31.0139 112.172 35.9765 112.172C40.939 112.172 44.9608 108.159 44.9608 103.206V66.2494C44.9608 61.2967 40.939 57.2829 35.9765 57.2829Z" fill="currentColor" />
-      <path d="M116.943 0.374C111.981 0.374 107.959 4.38778 107.959 9.34047V115.66C107.959 120.613 111.981 124.626 116.943 124.626C121.906 124.626 125.928 120.613 125.928 115.66V9.34047C125.928 4.38778 121.906 0.374 116.943 0.374Z" fill="currentColor" />
-      <path d="M89.955 57.2829C84.9925 57.2829 80.9707 61.2967 80.9707 66.2494V103.206C80.9707 108.159 84.9925 112.172 89.955 112.172C94.9175 112.172 98.9393 108.159 98.9393 103.206V66.2494C98.9393 61.2967 94.9175 57.2829 89.955 56.9089Z" fill="currentColor" />
-    </svg>
+      className="shrink-0 object-contain"
+    />
   );
 }
 
@@ -37,8 +30,8 @@ export function OnboardingGuide({
   analyzing,
   contextLoading,
   hasRoleContext,
-  hasLlmKey = false,
-  onOpenLlmSettings,
+  bedrockLabel = 'Amazon Bedrock Nova',
+  onOpenAwsSettings,
 }) {
   if (!isOpen) return null;
 
@@ -50,9 +43,9 @@ export function OnboardingGuide({
       {/* Top Hero Split: Clean Sans Typography + Framed Sky-Grain Waveform Stage */}
       <div className="p-4 sm:p-6 bg-white/80 border-b border-zinc-200/80">
         <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 text-white text-[11px] sm:text-xs font-medium tracking-tight max-w-full">
-            <WisprMark size={12} />
-            <span className="truncate">Wispr Flow · Blind Fluency Coach</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-zinc-200 text-zinc-900 text-[11px] sm:text-xs font-medium tracking-tight max-w-full shadow-xs">
+            <AwsMark size={12} />
+            <span className="truncate">Amazon Transcribe · Bedrock Nova · Polly</span>
           </div>
 
           <button
@@ -74,7 +67,8 @@ export function OnboardingGuide({
             <p className="text-[13px] sm:text-sm text-zinc-600 leading-relaxed">
               Live transcript apps let you read and fix wording mid-sentence.{' '}
               <span className="font-semibold text-zinc-900">Fluency Mirror</span> hides live text while{' '}
-              <span className="font-semibold text-zinc-900">Wispr Flow</span> captures your speech, then marks every freeze and filler on your audio timeline.
+              <span className="font-semibold text-zinc-900">Amazon Transcribe Streaming</span> captures your speech, then pairs{' '}
+              <span className="font-semibold text-zinc-900">Amazon Bedrock Nova</span> with exact audio timestamps.
             </p>
 
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 pt-1">
@@ -105,23 +99,19 @@ export function OnboardingGuide({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 font-medium">
-              <span className={`w-2 h-2 rounded-full shrink-0 ${hasLlmKey ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-              {hasLlmKey ? (
-                <span>BYOK AI active · Local deterministic fallback also built in</span>
-              ) : (
-                <span>
-                  BYOK architecture · Runs locally out of the box ·{' '}
-                  {onOpenLlmSettings && (
-                    <button
-                      type="button"
-                      onClick={onOpenLlmSettings}
-                      className="text-blue-600 hover:text-blue-800 underline underline-offset-2 font-medium"
-                    >
-                      Add Gemini / OpenAI key →
-                    </button>
-                  )}
-                </span>
-              )}
+              <span className="w-2 h-2 rounded-full shrink-0 bg-emerald-500" />
+              <span>
+                Zero keys required · {bedrockLabel} + DynamoDB Cohort Sync ·{' '}
+                {onOpenAwsSettings && (
+                  <button
+                    type="button"
+                    onClick={onOpenAwsSettings}
+                    className="text-blue-600 hover:text-blue-800 underline underline-offset-2 font-medium"
+                  >
+                    AWS Engine Settings →
+                  </button>
+                )}
+              </span>
             </div>
           </div>
 
@@ -149,11 +139,11 @@ export function OnboardingGuide({
             <div className="w-full min-w-0 overflow-hidden rounded-xl border border-blue-200/90 bg-white px-3 py-3 sm:px-3.5 sm:py-3.5 shadow-sm space-y-2.5 sm:space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-blue-600 text-white shrink-0">
-                    <WisprMark size={10} />
+                  <span className="inline-flex items-center justify-center w-6 h-5 rounded-md bg-white border border-blue-200 px-1 shrink-0">
+                    <AwsMark size={10} />
                   </span>
                   <span className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider text-blue-700 truncate">
-                    Fluency Mirror · Audio Proof
+                    AWS Transcribe · Audio Proof
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1 text-[10.5px] sm:text-[11px] font-medium tabular-nums">
@@ -250,7 +240,7 @@ export function OnboardingGuide({
               </div>
               <p className="text-[13px] font-semibold text-zinc-900">Load Role &amp; Resume</p>
               <p className="text-xs text-zinc-600 leading-snug">
-                Sync a JD + PDF to generate custom drills and Wispr vocabulary hints.
+                Sync a JD + PDF via Textract/Bedrock to build Transcribe Custom Vocabulary.
               </p>
             </div>
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-700 bg-white border border-zinc-200 rounded-md px-2.5 py-1.5 tabular-nums">
@@ -265,14 +255,14 @@ export function OnboardingGuide({
           <div className="rounded-xl border border-zinc-200 bg-zinc-50/55 p-3.5 flex flex-col justify-between gap-2.5">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-zinc-900 text-white">
-                  <WisprMark size={13} />
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-zinc-200 px-1">
+                  <AwsMark size={12} />
                 </span>
                 <span className="text-[11px] font-semibold tracking-wide text-zinc-400 tabular-nums">STEP 02</span>
               </div>
               <p className="text-[13px] font-semibold text-zinc-900">Blind 45s Capture</p>
               <p className="text-xs text-zinc-600 leading-snug">
-                Hold your Wispr Flow hotkey while live text stays hidden.
+                Stream 16 kHz PCM to Amazon Transcribe while live text stays hidden.
               </p>
             </div>
             <div className="flex items-center justify-between text-[11px] font-medium bg-white border border-zinc-200 rounded-md px-2.5 py-1.5 text-zinc-700 tabular-nums">

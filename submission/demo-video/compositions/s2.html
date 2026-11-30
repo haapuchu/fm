@@ -1,0 +1,139 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Space Grotesk";
+      font-style: normal;
+      font-weight: 600;
+      src: url("assets/fonts/space-grotesk-latin-600-normal.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Geist";
+      font-style: normal;
+      font-weight: 400;
+      src: url("assets/fonts/geist-latin-400-normal.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      font-style: normal;
+      font-weight: 500;
+      src: url("assets/fonts/geist-mono-latin-500-normal.woff2") format("woff2");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(950px 560px at 14% 80%, rgba(37, 99, 235, 0.22), transparent 70%),
+        #0f172a;
+      color: #f8fafc;
+      font-family: "Geist", sans-serif;
+    }
+    .s2-safe {
+      position: absolute;
+      inset: 56px 108px 148px;
+      display: grid;
+      grid-template-columns: 980px minmax(0, 1fr);
+      align-items: center;
+      gap: 48px;
+    }
+    .s2-frame {
+      width: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 36px 80px -24px rgba(0, 0, 0, 0.6);
+    }
+    .s2-shot {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+    .s2-kicker {
+      font-family: "Geist Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      margin-bottom: 12px;
+    }
+    .s2-h2 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 54px;
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      margin-bottom: 22px;
+    }
+    .s2-list {
+      display: grid;
+      gap: 16px;
+    }
+    .s2-item {
+      padding: 18px 22px;
+      border-radius: 16px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .s2-item strong {
+      display: block;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 32px;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .s2-item span {
+      display: block;
+      font-size: 28px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+    <div class="s2-safe">
+      <div id="s2-screen" class="clip" data-start="0" data-duration="9.82" data-track-index="1">
+        <div class="s2-frame" data-layout-allow-overflow>
+          <img id="s2-shot-img" class="s2-shot" src="assets/shots/shot-landing-blind.webp" alt="Blind Capture Masking UI on AWS" />
+        </div>
+      </div>
+
+      <div>
+        <div id="s2-head" class="clip" data-start="0" data-duration="9.82" data-track-index="2">
+          <div>
+            <p class="s2-kicker">01 · Blind Capture</p>
+            <h2 class="s2-h2">Live text stays masked for 45s.</h2>
+          </div>
+        </div>
+        <div class="s2-list">
+          <div id="s2-c1" class="clip" data-start="1.0" data-duration="8.82" data-track-index="2">
+            <div class="s2-item">
+              <strong>Cognito + Transcribe</strong>
+              <span>16 kHz PCM streams word timestamps silently.</span>
+            </div>
+          </div>
+          <div id="s2-c2" class="clip" data-start="4.2" data-duration="5.62" data-track-index="2">
+            <div class="s2-item">
+              <strong>&gt;1.2s Freeze Tracker</strong>
+              <span>Catches stalls + 3.2x gain for shared hostels.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s2-screen .s2-frame", { opacity: 0.88, x: -20, scale: 0.98 }, { opacity: 1, x: 0, scale: 1, duration: 0.55, ease: "power3.out" }, 0);
+    tl.fromTo("#s2-head > div", { opacity: 0.88, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0);
+    tl.fromTo("#s2-c1 .s2-item", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 1.0);
+    tl.fromTo("#s2-c2 .s2-item", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 4.2);
+    tl.fromTo("#s2-shot-img", { scale: 1 }, { scale: 1.045, duration: 8.0, ease: "none" }, 0.8);
+    window.__timelines["s2"] = tl;
+    tl.seek(0);
+  </script>
+</template>
